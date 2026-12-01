@@ -7,8 +7,6 @@
     <h1 class="text-2xl font-bold text-slate-900">Panel Admin &amp; Crew Gate</h1>
     <p class="text-sm text-slate-500">Verifikasi pembayaran (<code>SP_VerifikasiPembayaran</code>) &amp; Gate Check-In Scanner (<code>SP_CheckInTiket</code>)</p>
 </div>
-
-<!-- Gate Check-In Scanner -->
 <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-6">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-4">
         <div>
@@ -66,8 +64,6 @@
         </div>
     </form>
 </div>
-
-<!-- Verifikasi Pembayaran -->
 <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
     <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>

@@ -1,6 +1,14 @@
-# Dokumentasi Proyek: Sistem Manajemen Konser Musik (`DB_KonserMusik`)
+# Dokumentasi Proyek: TiketKonser.com (`DB_KonserMusik`)
 
-Dokumentasi ini merangkum arsitektur database **Microsoft SQL Server (`DB_KonserMusik`)**, **5 Stored Procedure**, serta integrasi aplikasi web full-stack menggunakan **Laravel** (`C:\xampp\htdocs\konser-laravel`).
+Dokumentasi ini merangkum arsitektur database **Microsoft SQL Server (`DB_KonserMusik`)**, **5 Stored Procedure**, **1 Trigger**, **2 View**, serta integrasi aplikasi web full-stack **TiketKonser.com** menggunakan **Laravel** (`C:\xampp\htdocs\konser-laravel`).
+
+### Identitas Proyek
+- **Nama Aplikasi:** TiketKonser.com
+- **Mata Kuliah:** Basis Data Lanjut
+- **Tim Pengembang:**
+  - **Jason M.S (2572020)**
+  - **Kenneth A.H (2572013)**
+  - **Azriel P.J.H (2572010)**
 
 ---
 
@@ -71,14 +79,24 @@ Seluruh transaksi utama pada aplikasi Laravel memanggil Stored Procedure di SQL 
 
 ---
 
-## 4. Modul & Halaman Aplikasi Web (Laravel)
+## 3.2. View Database
 
-| Modul | URL | Fungsi Utama |
-| :--- | :--- | :--- |
-| **Dashboard Ringkasan** | `http://127.0.0.1:8000/` | Statistik total konser, tiket terjual vs sisa kuota, pendapatan `LUNAS`, transaksi `PENDING`, stok merchandise, hasil `FanVoting` real-time, dan transaksi terbaru |
-| **Portal Penonton** | `http://127.0.0.1:8000/penonton` | Simulasi user aktif, detail konser (Rundown, Titik Lokasi, Pengumuman), form pesan tiket (`SP_TambahPemesanan`) + salin `KodeTiket`, pesan merchandise (`SP_PesanMerchandise`) + `KodePickup`, dan `FanVoting` (`SP_SubmitVoting`) |
-| **Panel Admin & Crew Gate** | `http://127.0.0.1:8000/admin` | Verifikasi pembayaran (`SP_VerifikasiPembayaran`) dan Gate Check-In Scanner (`SP_CheckInTiket`) dengan umpan balik visual hijau/merah |
-| **CRUD Data Master** | `http://127.0.0.1:8000/master` | Manajemen 9 tabel master (`Users`, `Konser`, `Artis`, `Rundown`, `KategoriTiket`, `Merchandise`, `TitikLokasiVenue`, `PengumumanVenue`, `FanVoting`) |
+1. **`VW_JadwalRundownKonser`** — Menggabungkan `Rundown`, `Konser`, dan `Artis` untuk menampilkan jadwal tampil lengkap pada halaman publik dan penonton.
+2. **`VW_LaporanPenjualan`** — Menghitung total kuota kategori, total tiket terjual, sisa kuota, dan estimasi pendapatan per konser.
+
+---
+
+## 4. Modul, Hak Akses (Role) & Halaman Aplikasi Web
+
+| Modul | URL | Hak Akses | Fungsi Utama |
+| :--- | :--- | :--- | :--- |
+| **Beranda Publik** | `http://127.0.0.1:8000/` | Guest & Semua | Daftar konser aktif, harga tiket, jadwal rundown (`VW_JadwalRundownKonser`), & katalog merchandise |
+| **Login & Register** | `/login`, `/register` | Guest | Autentikasi berdasarkan `Email` & `Password`, serta registrasi akun baru (`PENONTON`) |
+| **Portal Penonton** | `http://127.0.0.1:8000/penonton` | `PENONTON`, `ADMIN` | Pesan tiket (`SP_TambahPemesanan`), salin `KodeTiket`, pesan merchandise (`SP_PesanMerchandise`), & `FanVoting` (`SP_SubmitVoting`) |
+| **Panel Crew Gate** | `http://127.0.0.1:8000/crew` | `CREW`, `ADMIN` | Check-in tiket (`SP_CheckInTiket`), update `StatusKepadatan` venue, & serah terima merchandise (`SUDAH_DIAMBIL`) |
+| **Dashboard Admin** | `http://127.0.0.1:8000/dashboard` | `ADMIN` | Statistik total konser, okupansi tiket, pendapatan `LUNAS`, stok merchandise, & hasil `FanVoting` |
+| **Verifikasi Pembayaran** | `http://127.0.0.1:8000/admin` | `ADMIN` | Setujui (`LUNAS`) / Tolak (`DITOLAK`) pemesanan via `SP_VerifikasiPembayaran` |
+| **CRUD Data Master** | `http://127.0.0.1:8000/master` | `ADMIN` | Manajemen 9 tabel master (`Users`, `Konser`, `Artis`, `Rundown`, `KategoriTiket`, `Merchandise`, `TitikLokasiVenue`, `PengumumanVenue`, `FanVoting`) |
 
 ---
 

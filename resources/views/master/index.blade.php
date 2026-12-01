@@ -7,8 +7,6 @@
     <h1 class="text-2xl font-bold text-slate-900">Manajemen Data Master (9 Tabel)</h1>
     <p class="text-sm text-slate-500">Tambah, ubah, dan hapus data master langsung pada tabel existing di <code>DB_KonserMusik</code></p>
 </div>
-
-<!-- Entity Tabs -->
 <div class="flex flex-wrap gap-1.5 mb-6">
     @foreach([
         'users' => 'Users',
@@ -27,8 +25,6 @@
         </a>
     @endforeach
 </div>
-
-{{-- 1. USERS --}}
 @if($activeEntity === 'users')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
@@ -70,8 +66,6 @@
     </div>
 </div>
 @endif
-
-{{-- 2. KONSER --}}
 @if($activeEntity === 'konser')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
@@ -116,8 +110,6 @@
     </div>
 </div>
 @endif
-
-{{-- 3. ARTIS --}}
 @if($activeEntity === 'artis')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
@@ -155,8 +147,6 @@
     </div>
 </div>
 @endif
-
-{{-- 4. RUNDOWN --}}
 @if($activeEntity === 'rundown')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
@@ -201,8 +191,6 @@
     </div>
 </div>
 @endif
-
-{{-- 5. KATEGORI TIKET --}}
 @if($activeEntity === 'kategori')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
@@ -243,8 +231,6 @@
     </div>
 </div>
 @endif
-
-{{-- 6. MERCHANDISE --}}
 @if($activeEntity === 'merchandise')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
@@ -285,8 +271,6 @@
     </div>
 </div>
 @endif
-
-{{-- 7. TITIK LOKASI VENUE --}}
 @if($activeEntity === 'lokasi')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
@@ -332,8 +316,6 @@
     </div>
 </div>
 @endif
-
-{{-- 8. PENGUMUMAN VENUE --}}
 @if($activeEntity === 'pengumuman')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
@@ -374,8 +356,6 @@
     </div>
 </div>
 @endif
-
-{{-- 9. FAN VOTING --}}
 @if($activeEntity === 'voting')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">

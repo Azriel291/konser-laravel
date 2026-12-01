@@ -17,8 +17,6 @@
         </a>
     </div>
 </div>
-
-<!-- KPI Cards -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Konser</p>
@@ -44,10 +42,7 @@
         <p class="text-xs text-slate-500 mt-2">Terpesan: {{ number_format($totalTerpesanMerch) }} dari {{ number_format($totalStokMerch) }} stok</p>
     </div>
 </div>
-
-<!-- Konser & FanVoting Grid -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-    <!-- Ringkasan Konser -->
     <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
             <h2 class="font-semibold text-slate-900">Daftar Konser &amp; Okupansi Tiket</h2>
@@ -83,8 +78,6 @@
             @endforelse
         </div>
     </div>
-
-    <!-- Hasil FanVoting Real-Time -->
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
             <h2 class="font-semibold text-slate-900">Hasil Fan Voting</h2>
@@ -116,8 +109,6 @@
         </div>
     </div>
 </div>
-
-<!-- Transaksi Terbaru -->
 <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
     <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h2 class="font-semibold text-slate-900">Transaksi Pemesanan Terbaru</h2>

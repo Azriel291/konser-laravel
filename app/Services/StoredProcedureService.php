@@ -6,18 +6,11 @@ use Illuminate\Support\Facades\DB;
 
 class StoredProcedureService
 {
-    /**
-     * Execute a SQL Server Stored Procedure and capture PRINT / RAISERROR messages.
-     *
-     * @return array{success: bool, message: string, raw_messages: array<int, string>}
-     */
     public function execute(string $sql, array $params = []): array
     {
         if (function_exists('sqlsrv_connect')) {
             return $this->executeViaSqlsrv($sql, $params);
         }
-
-        // Fallback to Laravel DB::statement if native sqlsrv is unavailable
         try {
             DB::statement($sql, $params);
             return [

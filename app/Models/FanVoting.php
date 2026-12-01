@@ -26,10 +26,6 @@ class FanVoting extends Model
     {
         return $this->hasMany(SuaraVoting::class, 'VotingID', 'VotingID');
     }
-
-    /**
-     * Parse OpsiPilihan whether stored as JSON array or comma/semicolon/pipe separated string.
-     */
     public function getParsedOptionsAttribute(): array
     {
         $raw = trim((string) $this->OpsiPilihan);

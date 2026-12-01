@@ -541,3 +541,43 @@ BEGIN
     END
 END;
 GO
+
+-- ============================================
+-- VIEW
+-- ============================================
+CREATE OR ALTER VIEW VW_JadwalRundownKonser AS
+SELECT
+    r.RundownID,
+    k.KonserID,
+    k.NamaKonser,
+    k.LokasiVenue,
+    k.TanggalKonser,
+    k.StatusKonser,
+    a.ArtisID,
+    a.NamaArtis,
+    a.Genre,
+    a.NegaraAsal,
+    r.NamaPanggung,
+    r.JamMulai,
+    r.JamSelesai
+FROM Rundown r
+INNER JOIN Konser k ON r.KonserID = k.KonserID
+INNER JOIN Artis a ON r.ArtisID = a.ArtisID;
+GO
+
+CREATE OR ALTER VIEW VW_LaporanPenjualan AS
+SELECT
+    k.KonserID,
+    k.NamaKonser,
+    k.LokasiVenue,
+    k.TanggalKonser,
+    k.KapasitasTotal,
+    k.StatusKonser,
+    ISNULL(SUM(kt.Kuota), 0) AS TotalKuotaKategori,
+    ISNULL(SUM(kt.Terjual), 0) AS TotalTiketTerjual,
+    ISNULL(SUM(kt.Kuota - kt.Terjual), 0) AS SisaKuota,
+    ISNULL(SUM(kt.Terjual * kt.Harga), 0) AS EstimasiPendapatan
+FROM Konser k
+LEFT JOIN KategoriTiket kt ON k.KonserID = kt.KonserID
+GROUP BY k.KonserID, k.NamaKonser, k.LokasiVenue, k.TanggalKonser, k.KapasitasTotal, k.StatusKonser;
+GO

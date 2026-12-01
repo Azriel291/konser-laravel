@@ -8,7 +8,6 @@ use App\Models\Konser;
 use App\Models\Merchandise;
 use App\Models\OrderMerchandise;
 use App\Models\Tiket;
-use App\Models\UserAccount;
 use App\Services\StoredProcedureService;
 use Illuminate\Http\Request;
 
@@ -18,10 +17,10 @@ class PenontonController extends Controller
     {
     }
 
-    public function index(Request $request)
+    public function index()
     {
-        $users = UserAccount::orderBy('UserID')->get();
-        $selectedUserId = (int) $request->query('user_id', $users->firstWhere('RoleUser', 'PENONTON')?->UserID ?? $users->first()?->UserID ?? 1);
+        $authUser = session('auth_user');
+        $selectedUserId = (int) $authUser['UserID'];
 
         $konsers = Konser::with([
             'rundowns.artis',
@@ -49,7 +48,7 @@ class PenontonController extends Controller
             ->get();
 
         return view('penonton.index', compact(
-            'users',
+            'authUser',
             'selectedUserId',
             'konsers',
             'kategoriList',
@@ -62,8 +61,8 @@ class PenontonController extends Controller
 
     public function pesanTiket(Request $request)
     {
+        $userId = (int) session('auth_user')['UserID'];
         $data = $request->validate([
-            'UserID' => 'required|integer',
             'KategoriID' => 'required|integer',
             'Jumlah' => 'required|integer|min:1',
             'MetodeBayar' => 'required|string|max:50',
@@ -71,18 +70,18 @@ class PenontonController extends Controller
 
         $res = $this->sp->execute(
             'EXEC dbo.SP_TambahPemesanan @UserID = ?, @KategoriID = ?, @Jumlah = ?, @MetodeBayar = ?',
-            [(int) $data['UserID'], (int) $data['KategoriID'], (int) $data['Jumlah'], $data['MetodeBayar']]
+            [$userId, (int) $data['KategoriID'], (int) $data['Jumlah'], $data['MetodeBayar']]
         );
 
         return redirect()
-            ->route('penonton.index', ['user_id' => $data['UserID'], 'tab' => 'tiket'])
+            ->route('penonton.index', ['tab' => 'tiket'])
             ->with($res['success'] ? 'success' : 'error', '[SP_TambahPemesanan] ' . $res['message']);
     }
 
     public function pesanMerch(Request $request)
     {
+        $userId = (int) session('auth_user')['UserID'];
         $data = $request->validate([
-            'UserID' => 'required|integer',
             'MerchID' => 'required|integer',
             'Jumlah' => 'required|integer|min:1',
             'MetodeBayar' => 'required|string|max:50',
@@ -90,29 +89,29 @@ class PenontonController extends Controller
 
         $res = $this->sp->execute(
             'EXEC dbo.SP_PesanMerchandise @UserID = ?, @MerchID = ?, @Jumlah = ?, @MetodeBayar = ?',
-            [(int) $data['UserID'], (int) $data['MerchID'], (int) $data['Jumlah'], $data['MetodeBayar']]
+            [$userId, (int) $data['MerchID'], (int) $data['Jumlah'], $data['MetodeBayar']]
         );
 
         return redirect()
-            ->route('penonton.index', ['user_id' => $data['UserID'], 'tab' => 'merch'])
+            ->route('penonton.index', ['tab' => 'merch'])
             ->with($res['success'] ? 'success' : 'error', '[SP_PesanMerchandise] ' . $res['message']);
     }
 
     public function submitVoting(Request $request)
     {
+        $userId = (int) session('auth_user')['UserID'];
         $data = $request->validate([
             'VotingID' => 'required|integer',
-            'UserID' => 'required|integer',
             'PilihanOpsi' => 'required|string|max:150',
         ]);
 
         $res = $this->sp->execute(
             'EXEC dbo.SP_SubmitVoting @VotingID = ?, @UserID = ?, @PilihanOpsi = ?',
-            [(int) $data['VotingID'], (int) $data['UserID'], $data['PilihanOpsi']]
+            [(int) $data['VotingID'], $userId, $data['PilihanOpsi']]
         );
 
         return redirect()
-            ->route('penonton.index', ['user_id' => $data['UserID'], 'tab' => 'voting'])
+            ->route('penonton.index', ['tab' => 'voting'])
             ->with($res['success'] ? 'success' : 'error', '[SP_SubmitVoting] ' . $res['message']);
     }
 }

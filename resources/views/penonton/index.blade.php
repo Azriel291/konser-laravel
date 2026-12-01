@@ -6,27 +6,17 @@
 @php
     $activeTab = request()->query('tab', 'event');
 @endphp
-
-<!-- Header + Active User Switcher -->
 <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
     <div>
         <h1 class="text-2xl font-bold text-slate-900">Portal Penonton</h1>
         <p class="text-sm text-slate-500">Jelajahi konser, pesan tiket, beli merchandise, dan ikuti Fan Voting</p>
     </div>
-    <form method="GET" action="{{ route('penonton.index') }}" class="flex items-center gap-2">
-        <input type="hidden" name="tab" value="{{ $activeTab }}">
-        <label class="text-xs font-semibold text-slate-600 whitespace-nowrap">Simulasi User Aktif:</label>
-        <select name="user_id" onchange="this.form.submit()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-slate-50 font-medium">
-            @foreach($users as $u)
-                <option value="{{ $u->UserID }}" {{ $selectedUserId === (int)$u->UserID ? 'selected' : '' }}>
-                    [ID:{{ $u->UserID }}] {{ $u->NamaLengkap }} ({{ $u->RoleUser }})
-                </option>
-            @endforeach
-        </select>
-    </form>
+    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg text-xs">
+        <span class="text-slate-500">Login sebagai:</span>
+        <strong class="text-slate-900">{{ $authUser['NamaLengkap'] }}</strong>
+        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 font-semibold">{{ $authUser['RoleUser'] }}</span>
+    </div>
 </div>
-
-<!-- Sub-navigation Tabs -->
 <div class="flex flex-wrap gap-2 mb-6">
     @foreach([
         'event' => '1. Event, Rundown & Venue',
@@ -40,8 +30,6 @@
         </a>
     @endforeach
 </div>
-
-<!-- TAB 1: EVENT, RUNDOWN, LOKASI & PENGUMUMAN -->
 @if($activeTab === 'event')
 <div class="space-y-6">
     @forelse($konsers as $k)
@@ -59,7 +47,6 @@
             </div>
 
             <div class="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Rundown -->
                 <div>
                     <h3 class="font-bold text-slate-900 text-sm mb-3 uppercase tracking-wider">Rundown Artis</h3>
                     <div class="space-y-2.5">
@@ -76,8 +63,6 @@
                         @endforelse
                     </div>
                 </div>
-
-                <!-- Titik Lokasi Venue -->
                 <div>
                     <h3 class="font-bold text-slate-900 text-sm mb-3 uppercase tracking-wider">Titik Lokasi &amp; Kepadatan</h3>
                     <div class="space-y-2.5">
@@ -103,8 +88,6 @@
                         @endforelse
                     </div>
                 </div>
-
-                <!-- Pengumuman Venue -->
                 <div>
                     <h3 class="font-bold text-slate-900 text-sm mb-3 uppercase tracking-wider">Pengumuman Venue</h3>
                     <div class="space-y-2.5">
@@ -126,11 +109,8 @@
     @endforelse
 </div>
 @endif
-
-<!-- TAB 2: PESAN TIKET & TIKET SAYA -->
 @if($activeTab === 'tiket')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <!-- Form Pesan Tiket -->
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 h-fit">
         <h2 class="text-lg font-bold text-slate-900 mb-1">Pesan Tiket Konser</h2>
         <p class="text-xs text-slate-500 mb-4">Menjalankan <code>EXEC SP_TambahPemesanan</code></p>
@@ -165,8 +145,6 @@
             </button>
         </form>
     </div>
-
-    <!-- Daftar Tiket Milik User -->
     <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-100">
             <h2 class="text-lg font-bold text-slate-900">Tiket Saya ({{ $myTickets->count() }})</h2>
@@ -204,11 +182,8 @@
     </div>
 </div>
 @endif
-
-<!-- TAB 3: MERCHANDISE & PICKUP -->
 @if($activeTab === 'merch')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <!-- Form Pesan Merch -->
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 h-fit">
         <h2 class="text-lg font-bold text-slate-900 mb-1">Pesan Merchandise</h2>
         <p class="text-xs text-slate-500 mb-4">Menjalankan <code>EXEC SP_PesanMerchandise</code></p>
@@ -242,8 +217,6 @@
             </button>
         </form>
     </div>
-
-    <!-- Daftar Order Merch -->
     <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-100">
             <h2 class="text-lg font-bold text-slate-900">Order Merchandise Saya ({{ $myMerchOrders->count() }})</h2>
@@ -272,8 +245,6 @@
     </div>
 </div>
 @endif
-
-<!-- TAB 4: FAN VOTING -->
 @if($activeTab === 'voting')
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
     @forelse($votings as $v)
