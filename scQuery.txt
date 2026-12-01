@@ -1,0 +1,402 @@
+CREATE DATABASE DB_KonserMusik;
+USE DB_KonserMusik;
+
+CREATE TABLE Users (
+    UserID INT IDENTITY(1,1) PRIMARY KEY,
+    NamaLengkap NVARCHAR(100) NOT NULL,
+    Email NVARCHAR(150) NOT NULL UNIQUE,
+    NoHP NVARCHAR(20) NULL,
+    RoleUser NVARCHAR(20) NOT NULL CHECK (RoleUser IN ('ADMIN', 'PENONTON', 'CREW')),
+    CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE()
+);
+
+CREATE TABLE Konser (
+    KonserID INT IDENTITY(1,1) PRIMARY KEY,
+    NamaKonser NVARCHAR(150) NOT NULL,
+    LokasiVenue NVARCHAR(200) NOT NULL,
+    TanggalKonser DATE NOT NULL,
+    KapasitasTotal INT NOT NULL CHECK (KapasitasTotal > 0),
+    StatusKonser NVARCHAR(30) NOT NULL DEFAULT 'UPCOMING'
+);
+
+CREATE TABLE Artis (
+    ArtisID INT IDENTITY(1,1) PRIMARY KEY,
+    NamaArtis NVARCHAR(120) NOT NULL,
+    Genre NVARCHAR(60) NULL,
+    NegaraAsal NVARCHAR(60) NULL
+);
+
+CREATE TABLE Rundown (
+    RundownID INT IDENTITY(1,1) PRIMARY KEY,
+    KonserID INT NOT NULL REFERENCES Konser(KonserID),
+    ArtisID INT NOT NULL REFERENCES Artis(ArtisID),
+    NamaPanggung NVARCHAR(100) NOT NULL,
+    JamMulai DATETIME2 NOT NULL,
+    JamSelesai DATETIME2 NOT NULL
+);
+
+CREATE TABLE KategoriTiket (
+    KategoriID INT IDENTITY(1,1) PRIMARY KEY,
+    KonserID INT NOT NULL REFERENCES Konser(KonserID),
+    NamaKategori NVARCHAR(50) NOT NULL,
+    Harga DECIMAL(12,2) NOT NULL CHECK (Harga >= 0),
+    Kuota INT NOT NULL CHECK (Kuota >= 0),
+    Terjual INT NOT NULL DEFAULT 0 CHECK (Terjual >= 0)
+);
+CREATE TABLE Pemesanan (
+    PemesananID INT IDENTITY(1,1) PRIMARY KEY,
+    UserID INT NOT NULL REFERENCES Users(UserID),
+    TanggalPesan DATETIME2 NOT NULL DEFAULT GETDATE(),
+    TotalBayar DECIMAL(12,2) NOT NULL CHECK (TotalBayar >= 0),
+    MetodeBayar NVARCHAR(50) NULL,
+    TanggalBayar DATETIME2 NULL,
+    StatusPembayaran NVARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    VerifiedBy INT NULL REFERENCES Users(UserID)
+);
+
+CREATE TABLE Tiket (
+    TiketID INT IDENTITY(1,1) PRIMARY KEY,
+    PemesananID INT NOT NULL REFERENCES Pemesanan(PemesananID),
+    KategoriID INT NOT NULL REFERENCES KategoriTiket(KategoriID),
+    KodeTiket NVARCHAR(50) NOT NULL UNIQUE,
+    StatusTiket NVARCHAR(30) NOT NULL DEFAULT 'BELUM_TERPAKAI',
+    WaktuCheckIn DATETIME2 NULL
+);
+
+CREATE TABLE TitikLokasiVenue (
+    LokasiID INT IDENTITY(1,1) PRIMARY KEY,
+    KonserID INT NOT NULL REFERENCES Konser(KonserID),
+    NamaTitik NVARCHAR(100) NOT NULL,
+    KategoriLokasi NVARCHAR(50) NOT NULL,
+    KoordinatPeta NVARCHAR(100) NULL,
+    StatusKepadatan NVARCHAR(30) NOT NULL DEFAULT 'LANCAR'
+);
+
+CREATE TABLE PengumumanVenue (
+    PengumumanID INT IDENTITY(1,1) PRIMARY KEY,
+    KonserID INT NOT NULL REFERENCES Konser(KonserID),
+    Judul NVARCHAR(150) NOT NULL,
+    IsiPengumuman NVARCHAR(MAX) NOT NULL,
+    WaktuPublikasi DATETIME2 NOT NULL DEFAULT GETDATE(),
+    CreatedBy INT NOT NULL REFERENCES Users(UserID)
+);
+
+CREATE TABLE Merchandise (
+    MerchID INT IDENTITY(1,1) PRIMARY KEY,
+    KonserID INT NOT NULL REFERENCES Konser(KonserID),
+    NamaItem NVARCHAR(120) NOT NULL,
+    Harga DECIMAL(12,2) NOT NULL CHECK (Harga >= 0),
+    Stok INT NOT NULL CHECK (Stok >= 0),
+    Terpesan INT NOT NULL DEFAULT 0 CHECK (Terpesan >= 0)
+);
+
+CREATE TABLE OrderMerchandise (
+    OrderMerchID INT IDENTITY(1,1) PRIMARY KEY,
+    UserID INT NOT NULL REFERENCES Users(UserID),
+    MerchID INT NOT NULL REFERENCES Merchandise(MerchID),
+    Jumlah INT NOT NULL CHECK (Jumlah > 0),
+    TotalHarga DECIMAL(12,2) NOT NULL CHECK (TotalHarga >= 0),
+    MetodeBayar NVARCHAR(50) NULL,
+    KodePickup NVARCHAR(50) NOT NULL UNIQUE,
+    StatusPickup NVARCHAR(30) NOT NULL DEFAULT 'BELUM_DIAMBIL',
+    TanggalOrder DATETIME2 NOT NULL DEFAULT GETDATE()
+);
+
+CREATE TABLE FanVoting (
+    VotingID INT IDENTITY(1,1) PRIMARY KEY,
+    KonserID INT NOT NULL REFERENCES Konser(KonserID),
+    JudulPolling NVARCHAR(150) NOT NULL,
+    OpsiPilihan NVARCHAR(MAX) NOT NULL,
+    BatasWaktu DATETIME2 NOT NULL
+);
+
+CREATE TABLE SuaraVoting (
+    SuaraID INT IDENTITY(1,1) PRIMARY KEY,
+    VotingID INT NOT NULL REFERENCES FanVoting(VotingID),
+    UserID INT NOT NULL REFERENCES Users(UserID),
+    PilihanOpsi NVARCHAR(150) NOT NULL,
+    WaktuVote DATETIME2 NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT UQ_SuaraVoting_UserSesi UNIQUE (VotingID, UserID)
+);
+===================================================================================================
+USE DB_KonserMusik;
+
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+-- =============================================
+-- Author:		Azriel, Kenneth, Jason
+-- Create date: 29 November 2026
+-- Description: Insert Pemesanan & Tiket
+-- =============================================
+CREATE OR ALTER PROCEDURE SP_TambahPemesanan
+	@UserID INT,
+	@KategoriID INT,
+	@Jumlah INT,
+	@MetodeBayar NVARCHAR(50)
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	IF NOT EXISTS (SELECT KategoriID FROM KategoriTiket WHERE KategoriID = @KategoriID)
+	BEGIN
+		PRINT 'Kategori tiket tidak ditemukan';
+	END
+	ELSE IF EXISTS (SELECT KategoriID FROM KategoriTiket WHERE KategoriID = @KategoriID AND (Terjual + @Jumlah) > Kuota)
+	BEGIN
+		PRINT 'Kuota tiket tidak mencukupi';
+	END
+	ELSE
+	BEGIN
+		BEGIN TRY
+			DECLARE @Harga DECIMAL(12,2), @PemesananID INT, @i INT = 1;
+			SELECT @Harga = Harga FROM KategoriTiket WHERE KategoriID = @KategoriID;
+
+			UPDATE KategoriTiket SET Terjual = Terjual + @Jumlah WHERE KategoriID = @KategoriID;
+
+			INSERT INTO Pemesanan (UserID, TotalBayar, MetodeBayar, StatusPembayaran)
+			VALUES (@UserID, @Harga * @Jumlah, @MetodeBayar, 'PENDING');
+			SET @PemesananID = SCOPE_IDENTITY();
+
+			WHILE @i <= @Jumlah
+	BEGIN
+		INSERT INTO Tiket (PemesananID, KategoriID, KodeTiket, StatusTiket)
+		VALUES (
+			@PemesananID,
+			@KategoriID,
+			CONCAT(
+				'TKT-',
+				FORMAT(@PemesananID, '0000'),
+				'-',
+				FORMAT(@i, '000'),
+				'-',
+				LEFT(REPLACE(NEWID(), '-', ''), 6)
+			),
+			'BELUM_TERPAKAI'
+		);
+		SET @i = @i + 1;
+	END
+
+			PRINT 'Insert berhasil!';
+		END TRY
+		BEGIN CATCH
+			PRINT 'Insert gagal: ' + ERROR_MESSAGE();
+		END CATCH
+	END
+END
+GO
+
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+-- =============================================
+-- Author:		Azriel, Kenneth, Jason
+-- Create date: 29 November 2026
+-- Description:	Verifikasi Pembayaran
+-- =============================================
+CREATE OR ALTER PROCEDURE SP_VerifikasiPembayaran
+	@PemesananID INT,
+	@AdminID INT,
+	@StatusBaru NVARCHAR(30)
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	IF NOT EXISTS (SELECT PemesananID FROM Pemesanan WHERE PemesananID = @PemesananID)
+	BEGIN
+		PRINT 'Pemesanan tidak ditemukan';
+	END
+	ELSE IF @StatusBaru NOT IN ('LUNAS', 'DITOLAK')
+	BEGIN
+		PRINT 'Status harus LUNAS atau DITOLAK';
+	END
+	ELSE
+	BEGIN
+		BEGIN TRY
+			DECLARE @StatusLama NVARCHAR(30);
+			SELECT @StatusLama = StatusPembayaran FROM Pemesanan WHERE PemesananID = @PemesananID;
+
+			UPDATE Pemesanan
+			SET StatusPembayaran = @StatusBaru,
+				VerifiedBy = @AdminID,
+				TanggalBayar = CASE WHEN @StatusBaru = 'LUNAS' THEN GETDATE() ELSE TanggalBayar END
+			WHERE PemesananID = @PemesananID;
+
+			IF @StatusBaru = 'DITOLAK' AND @StatusLama <> 'DITOLAK'
+			BEGIN
+				UPDATE k
+				SET k.Terjual = k.Terjual - t.Jml
+				FROM KategoriTiket k
+				JOIN (SELECT KategoriID, COUNT(*) AS Jml FROM Tiket WHERE PemesananID = @PemesananID GROUP BY KategoriID) t
+				  ON k.KategoriID = t.KategoriID;
+			END
+
+			PRINT 'Update berhasil!';
+		END TRY
+		BEGIN CATCH
+			PRINT 'Update gagal: ' + ERROR_MESSAGE();
+		END CATCH
+	END
+END
+GO
+
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+-- =============================================
+-- Author:		Azriel, Kenneth, Jason
+-- Create date: 29 November 2026
+-- Description:	Check-in Tiket
+-- =============================================
+CREATE OR ALTER PROCEDURE SP_CheckInTiket
+	@KodeTiket NVARCHAR(50)
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	IF NOT EXISTS (SELECT TiketID FROM Tiket WHERE KodeTiket = @KodeTiket)
+	BEGIN
+		PRINT 'Tiket tidak ditemukan';
+	END
+	ELSE IF NOT EXISTS (
+		SELECT t.TiketID FROM Tiket t
+		JOIN Pemesanan p ON t.PemesananID = p.PemesananID
+		WHERE t.KodeTiket = @KodeTiket AND p.StatusPembayaran = 'LUNAS'
+	)
+	BEGIN
+		PRINT 'Pembayaran tiket belum LUNAS';
+	END
+	ELSE IF EXISTS (SELECT TiketID FROM Tiket WHERE KodeTiket = @KodeTiket AND StatusTiket = 'TERPAKAI')
+	BEGIN
+		PRINT 'Tiket sudah pernah digunakan';
+	END
+	ELSE
+	BEGIN
+		BEGIN TRY
+			UPDATE Tiket
+			SET StatusTiket = 'TERPAKAI', WaktuCheckIn = GETDATE()
+			WHERE KodeTiket = @KodeTiket;
+
+			PRINT 'Check-in berhasil!';
+		END TRY
+		BEGIN CATCH
+			PRINT 'Check-in gagal: ' + ERROR_MESSAGE();
+		END CATCH
+	END
+END
+GO
+
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+-- =============================================
+-- Author:		Azriel, Kenneth, Jason
+-- Create date: 29 November 2026
+-- Description: Pesan Merchandise
+-- =============================================
+CREATE OR ALTER PROCEDURE SP_PesanMerchandise
+	@UserID INT,
+	@MerchID INT,
+	@Jumlah INT,
+	@MetodeBayar NVARCHAR(50)
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	IF NOT EXISTS (SELECT MerchID FROM Merchandise WHERE MerchID = @MerchID)
+	BEGIN
+		PRINT 'Merchandise tidak ditemukan';
+	END
+	ELSE IF EXISTS (SELECT MerchID FROM Merchandise WHERE MerchID = @MerchID AND (Terpesan + @Jumlah) > Stok)
+	BEGIN
+		PRINT 'Stok merchandise tidak mencukupi';
+	END
+	ELSE
+	BEGIN
+		BEGIN TRY
+			DECLARE @Harga DECIMAL(12,2);
+			SELECT @Harga = Harga FROM Merchandise WHERE MerchID = @MerchID;
+
+			UPDATE Merchandise SET Terpesan = Terpesan + @Jumlah WHERE MerchID = @MerchID;
+
+			INSERT INTO OrderMerchandise (UserID, MerchID, Jumlah, TotalHarga, MetodeBayar, KodePickup, StatusPickup)
+			VALUES (
+				@UserID,
+				@MerchID,
+				@Jumlah,
+				@Harga * @Jumlah,
+				@MetodeBayar,
+				CONCAT(
+					'PKP-',
+					FORMAT(@MerchID, '000'),
+					'-',
+					FORMAT(@UserID, '0000'),
+					'-',
+					LEFT(REPLACE(NEWID(), '-', ''), 6)
+				),
+				'BELUM_DIAMBIL'
+			);
+
+			PRINT 'Insert berhasil!';
+
+		END TRY
+		BEGIN CATCH
+			PRINT 'Insert gagal: ' + ERROR_MESSAGE();
+		END CATCH
+	END
+END
+GO
+
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+-- =============================================
+-- Author:		Azriel, Kenneth, Jason
+-- Create date: 29 November 2026
+-- Description:	Submit Fan Voting
+-- =============================================
+CREATE OR ALTER PROCEDURE SP_SubmitVoting
+	@VotingID INT,
+	@UserID INT,
+	@PilihanOpsi NVARCHAR(150)
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	IF NOT EXISTS (SELECT VotingID FROM FanVoting WHERE VotingID = @VotingID)
+	BEGIN
+		PRINT 'Sesi voting tidak ditemukan';
+	END
+	ELSE IF EXISTS (SELECT VotingID FROM FanVoting WHERE VotingID = @VotingID AND GETDATE() > BatasWaktu)
+	BEGIN
+		PRINT 'Batas waktu voting sudah berakhir';
+	END
+	ELSE IF NOT EXISTS (
+		SELECT 1 FROM Pemesanan p
+		JOIN Tiket t ON p.PemesananID = t.PemesananID
+		JOIN KategoriTiket k ON t.KategoriID = k.KategoriID
+		JOIN FanVoting v ON k.KonserID = v.KonserID
+		WHERE v.VotingID = @VotingID AND p.UserID = @UserID AND p.StatusPembayaran = 'LUNAS'
+	)
+	BEGIN
+		PRINT 'Hanya pemegang tiket LUNAS yang berhak voting';
+	END
+	ELSE
+	BEGIN
+		BEGIN TRY
+			INSERT INTO SuaraVoting (VotingID, UserID, PilihanOpsi)
+			VALUES (@VotingID, @UserID, @PilihanOpsi);
+
+			PRINT 'Voting berhasil!';
+		END TRY
+		BEGIN CATCH
+			PRINT 'Voting gagal: ' + ERROR_MESSAGE();
+		END CATCH
+	END
+END
+GO

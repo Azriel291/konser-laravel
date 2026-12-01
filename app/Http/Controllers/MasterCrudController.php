@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Artis;
+use App\Models\FanVoting;
+use App\Models\KategoriTiket;
+use App\Models\Konser;
+use App\Models\Merchandise;
+use App\Models\PengumumanVenue;
+use App\Models\Rundown;
+use App\Models\TitikLokasiVenue;
+use App\Models\UserAccount;
+use Illuminate\Http\Request;
+
+class MasterCrudController extends Controller
+{
+    public function index(Request $request)
+    {
+        $activeEntity = $request->query('entity', 'users');
+
+        $data = [
+            'activeEntity' => $activeEntity,
+            'users' => UserAccount::orderByDesc('UserID')->get(),
+            'konsers' => Konser::orderByDesc('KonserID')->get(),
+            'artiss' => Artis::orderByDesc('ArtisID')->get(),
+            'rundowns' => Rundown::with(['konser', 'artis'])->orderByDesc('RundownID')->get(),
+            'kategoris' => KategoriTiket::with('konser')->orderByDesc('KategoriID')->get(),
+            'merchs' => Merchandise::with('konser')->orderByDesc('MerchID')->get(),
+            'lokasis' => TitikLokasiVenue::with('konser')->orderByDesc('LokasiID')->get(),
+            'pengumumans' => PengumumanVenue::with(['konser', 'creator'])->orderByDesc('PengumumanID')->get(),
+            'votings' => FanVoting::with('konser')->orderByDesc('VotingID')->get(),
+        ];
+
+        return view('master.index', $data);
+    }
+
+    public function store(Request $request, string $entity)
+    {
+        try {
+            match ($entity) {
+                'users' => UserAccount::create($request->validate([
+                    'NamaLengkap' => 'required|string|max:100',
+                    'Email' => 'required|email|max:100',
+                    'NoHP' => 'nullable|string|max:20',
+                    'RoleUser' => 'required|in:ADMIN,PENONTON,CREW',
+                ])),
+                'konser' => Konser::create($request->validate([
+                    'NamaKonser' => 'required|string|max:150',
+                    'LokasiVenue' => 'required|string|max:150',
+                    'TanggalKonser' => 'required|date',
+                    'KapasitasTotal' => 'required|integer|min:1',
+                    'StatusKonser' => 'required|string|max:30',
+                ])),
+                'artis' => Artis::create($request->validate([
+                    'NamaArtis' => 'required|string|max:100',
+                    'Genre' => 'nullable|string|max:50',
+                    'NegaraAsal' => 'nullable|string|max:50',
+                ])),
+                'rundown' => Rundown::create($request->validate([
+                    'KonserID' => 'required|integer',
+                    'ArtisID' => 'required|integer',
+                    'NamaPanggung' => 'required|string|max:100',
+                    'JamMulai' => 'required',
+                    'JamSelesai' => 'required',
+                ])),
+                'kategori' => KategoriTiket::create(array_merge($request->validate([
+                    'KonserID' => 'required|integer',
+                    'NamaKategori' => 'required|string|max:100',
+                    'Harga' => 'required|numeric|min:0',
+                    'Kuota' => 'required|integer|min:1',
+                ]), ['Terjual' => 0])),
+                'merchandise' => Merchandise::create(array_merge($request->validate([
+                    'KonserID' => 'required|integer',
+                    'NamaItem' => 'required|string|max:150',
+                    'Harga' => 'required|numeric|min:0',
+                    'Stok' => 'required|integer|min:0',
+                ]), ['Terpesan' => 0])),
+                'lokasi' => TitikLokasiVenue::create($request->validate([
+                    'KonserID' => 'required|integer',
+                    'NamaTitik' => 'required|string|max:100',
+                    'KategoriLokasi' => 'required|string|max:50',
+                    'KoordinatPeta' => 'nullable|string|max:100',
+                    'StatusKepadatan' => 'required|string|max:30',
+                ])),
+                'pengumuman' => PengumumanVenue::create($request->validate([
+                    'KonserID' => 'required|integer',
+                    'Judul' => 'required|string|max:150',
+                    'IsiPengumuman' => 'required|string',
+                    'CreatedBy' => 'required|integer',
+                ])),
+                'voting' => FanVoting::create($request->validate([
+                    'KonserID' => 'required|integer',
+                    'JudulPolling' => 'required|string|max:150',
+                    'OpsiPilihan' => 'required|string',
+                    'BatasWaktu' => 'required|date',
+                ])),
+                default => abort(404),
+            };
+
+            return redirect()->route('master.index', ['entity' => $entity])
+                ->with('success', 'Data ' . strtoupper($entity) . ' berhasil ditambahkan.');
+        } catch (\Throwable $e) {
+            return redirect()->route('master.index', ['entity' => $entity])
+                ->with('error', 'Gagal menambah data: ' . $e->getMessage());
+        }
+    }
+
+    public function update(Request $request, string $entity, int $id)
+    {
+        try {
+            match ($entity) {
+                'users' => UserAccount::findOrFail($id)->update($request->validate([
+                    'NamaLengkap' => 'required|string|max:100',
+                    'Email' => 'required|email|max:100',
+                    'NoHP' => 'nullable|string|max:20',
+                    'RoleUser' => 'required|in:ADMIN,PENONTON,CREW',
+                ])),
+                'konser' => Konser::findOrFail($id)->update($request->validate([
+                    'NamaKonser' => 'required|string|max:150',
+                    'LokasiVenue' => 'required|string|max:150',
+                    'TanggalKonser' => 'required|date',
+                    'KapasitasTotal' => 'required|integer|min:1',
+                    'StatusKonser' => 'required|string|max:30',
+                ])),
+                'artis' => Artis::findOrFail($id)->update($request->validate([
+                    'NamaArtis' => 'required|string|max:100',
+                    'Genre' => 'nullable|string|max:50',
+                    'NegaraAsal' => 'nullable|string|max:50',
+                ])),
+                'rundown' => Rundown::findOrFail($id)->update($request->validate([
+                    'KonserID' => 'required|integer',
+                    'ArtisID' => 'required|integer',
+                    'NamaPanggung' => 'required|string|max:100',
+                    'JamMulai' => 'required',
+                    'JamSelesai' => 'required',
+                ])),
+                'kategori' => KategoriTiket::findOrFail($id)->update($request->validate([
+                    'KonserID' => 'required|integer',
+                    'NamaKategori' => 'required|string|max:100',
+                    'Harga' => 'required|numeric|min:0',
+                    'Kuota' => 'required|integer|min:1',
+                ])),
+                'merchandise' => Merchandise::findOrFail($id)->update($request->validate([
+                    'KonserID' => 'required|integer',
+                    'NamaItem' => 'required|string|max:150',
+                    'Harga' => 'required|numeric|min:0',
+                    'Stok' => 'required|integer|min:0',
+                ])),
+                'lokasi' => TitikLokasiVenue::findOrFail($id)->update($request->validate([
+                    'KonserID' => 'required|integer',
+                    'NamaTitik' => 'required|string|max:100',
+                    'KategoriLokasi' => 'required|string|max:50',
+                    'KoordinatPeta' => 'nullable|string|max:100',
+                    'StatusKepadatan' => 'required|string|max:30',
+                ])),
+                'pengumuman' => PengumumanVenue::findOrFail($id)->update($request->validate([
+                    'KonserID' => 'required|integer',
+                    'Judul' => 'required|string|max:150',
+                    'IsiPengumuman' => 'required|string',
+                    'CreatedBy' => 'required|integer',
+                ])),
+                'voting' => FanVoting::findOrFail($id)->update($request->validate([
+                    'KonserID' => 'required|integer',
+                    'JudulPolling' => 'required|string|max:150',
+                    'OpsiPilihan' => 'required|string',
+                    'BatasWaktu' => 'required|date',
+                ])),
+                default => abort(404),
+            };
+
+            return redirect()->route('master.index', ['entity' => $entity])
+                ->with('success', 'Data ' . strtoupper($entity) . ' #' . $id . ' berhasil diperbarui.');
+        } catch (\Throwable $e) {
+            return redirect()->route('master.index', ['entity' => $entity])
+                ->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+        }
+    }
+
+    public function destroy(string $entity, int $id)
+    {
+        try {
+            match ($entity) {
+                'users' => UserAccount::findOrFail($id)->delete(),
+                'konser' => Konser::findOrFail($id)->delete(),
+                'artis' => Artis::findOrFail($id)->delete(),
+                'rundown' => Rundown::findOrFail($id)->delete(),
+                'kategori' => KategoriTiket::findOrFail($id)->delete(),
+                'merchandise' => Merchandise::findOrFail($id)->delete(),
+                'lokasi' => TitikLokasiVenue::findOrFail($id)->delete(),
+                'pengumuman' => PengumumanVenue::findOrFail($id)->delete(),
+                'voting' => FanVoting::findOrFail($id)->delete(),
+                default => abort(404),
+            };
+
+            return redirect()->route('master.index', ['entity' => $entity])
+                ->with('success', 'Data ' . strtoupper($entity) . ' #' . $id . ' berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return redirect()->route('master.index', ['entity' => $entity])
+                ->with('error', 'Gagal menghapus data (kemungkinan masih direferensikan oleh tabel lain): ' . $e->getMessage());
+        }
+    }
+}
