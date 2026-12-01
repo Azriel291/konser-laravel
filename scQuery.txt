@@ -1,3 +1,110 @@
+USE DB_KonserMusik;
+GO
+
+INSERT INTO Users (NamaLengkap, Email, NoHP, RoleUser) VALUES
+('Raka Pratama', 'raka.pratama@email.com', '081211112222', 'PENONTON'),
+('Nadia Putri', 'nadia.putri@email.com', '081233334444', 'PENONTON'),
+('Dimas Saputra', 'dimas.saputra@email.com', '081255556666', 'PENONTON'),
+('Siti Rahmawati', 'siti.admin@konser.id', '081277778888', 'ADMIN'),
+('Bima Wijaya', 'bima.crew@konser.id', '081299990000', 'CREW');
+
+DECLARE @User1 INT = (SELECT TOP 1 UserID FROM Users WHERE Email = 'raka.pratama@email.com');
+DECLARE @User2 INT = (SELECT TOP 1 UserID FROM Users WHERE Email = 'nadia.putri@email.com');
+DECLARE @User3 INT = (SELECT TOP 1 UserID FROM Users WHERE Email = 'dimas.saputra@email.com');
+DECLARE @Admin1 INT = (SELECT TOP 1 UserID FROM Users WHERE Email = 'siti.admin@konser.id');
+DECLARE @Crew1 INT = (SELECT TOP 1 UserID FROM Users WHERE Email = 'bima.crew@konser.id');
+
+INSERT INTO Konser (NamaKonser, LokasiVenue, TanggalKonser, KapasitasTotal) VALUES
+('Harmoni Nusantara Fest 2027', 'Eldorado Dome, Bandung', '2027-02-14', 4000);
+DECLARE @KonserA INT = SCOPE_IDENTITY();
+
+INSERT INTO Konser (NamaKonser, LokasiVenue, TanggalKonser, KapasitasTotal) VALUES
+('Midnight Synthwave Live', 'Basket Hall Senayan, Jakarta', '2027-03-20', 3000);
+DECLARE @KonserB INT = SCOPE_IDENTITY();
+
+INSERT INTO Artis (NamaArtis, Genre, NegaraAsal) VALUES
+('Tulus', 'Pop / Jazz', 'Indonesia'),
+('Hindia', 'Alternative Rock', 'Indonesia'),
+('Wave to Earth', 'Indie Rock', 'Korea Selatan');
+
+DECLARE @Artis1 INT = (SELECT TOP 1 ArtisID FROM Artis WHERE NamaArtis = 'Tulus');
+DECLARE @Artis2 INT = (SELECT TOP 1 ArtisID FROM Artis WHERE NamaArtis = 'Hindia');
+DECLARE @Artis3 INT = (SELECT TOP 1 ArtisID FROM Artis WHERE NamaArtis = 'Wave to Earth');
+
+INSERT INTO Rundown (KonserID, ArtisID, NamaPanggung, JamMulai, JamSelesai) VALUES
+(@KonserA, @Artis2, 'Main Stage Nusantara', '2027-02-14 19:00:00', '2027-02-14 20:15:00'),
+(@KonserA, @Artis1, 'Main Stage Nusantara', '2027-02-14 20:45:00', '2027-02-14 22:15:00'),
+(@KonserB, @Artis3, 'Neon Arena Stage', '2027-03-20 20:00:00', '2027-03-20 22:00:00');
+
+INSERT INTO KategoriTiket (KonserID, NamaKategori, Harga, Kuota) VALUES
+(@KonserA, 'VVIP Soundcheck', 1500000, 200),
+(@KonserA, 'VIP Standing', 850000, 800),
+(@KonserA, 'Festival Reguler', 400000, 3000);
+
+DECLARE @KatVVIP INT = (SELECT TOP 1 KategoriID FROM KategoriTiket WHERE KonserID = @KonserA AND NamaKategori = 'VVIP Soundcheck');
+DECLARE @KatVIP INT = (SELECT TOP 1 KategoriID FROM KategoriTiket WHERE KonserID = @KonserA AND NamaKategori = 'VIP Standing');
+DECLARE @KatFest INT = (SELECT TOP 1 KategoriID FROM KategoriTiket WHERE KonserID = @KonserA AND NamaKategori = 'Festival Reguler');
+
+INSERT INTO KategoriTiket (KonserID, NamaKategori, Harga, Kuota) VALUES
+(@KonserB, 'Platinum Tribune', 1200000, 500),
+(@KonserB, 'General Admission', 550000, 2500);
+
+DECLARE @KatPlat INT = (SELECT TOP 1 KategoriID FROM KategoriTiket WHERE KonserID = @KonserB AND NamaKategori = 'Platinum Tribune');
+
+INSERT INTO TitikLokasiVenue (KonserID, NamaTitik, KategoriLokasi, KoordinatPeta, StatusKepadatan) VALUES
+(@KonserA, 'Gate Utama Timur', 'PINTU_MASUK', '-6.8541, 107.5962', 'LANCAR'),
+(@KonserA, 'Booth Merchandise & Pickup', 'MERCH_BOOTH', '-6.8545, 107.5968', 'RAMAI'),
+(@KonserB, 'Gate Utara Senayan', 'PINTU_MASUK', '-6.2215, 106.8012', 'LANCAR');
+
+INSERT INTO PengumumanVenue (KonserID, Judul, IsiPengumuman, CreatedBy) VALUES
+(@KonserA, 'Open Gate & Penukaran Wristband', 'Open gate dimulai pukul 15.00 WIB. Siapkan QR KodeTiket Anda.', @Admin1),
+(@KonserB, 'Aturan Barang Bawaan', 'Dilarang membawa botol kaca dan kamera profesional ke dalam hall.', @Crew1);
+
+INSERT INTO Merchandise (KonserID, NamaItem, Harga, Stok) VALUES
+(@KonserA, 'Harmoni Tour Oversized Tee', 275000, 150),
+(@KonserA, 'Official LED Lightstick v2', 450000, 100),
+(@KonserB, 'Synthwave Neon Hoodie', 480000, 80);
+
+DECLARE @MerchTee INT = (SELECT TOP 1 MerchID FROM Merchandise WHERE NamaItem = 'Harmoni Tour Oversized Tee');
+DECLARE @MerchStick INT = (SELECT TOP 1 MerchID FROM Merchandise WHERE NamaItem = 'Official LED Lightstick v2');
+DECLARE @MerchHoodie INT = (SELECT TOP 1 MerchID FROM Merchandise WHERE NamaItem = 'Synthwave Neon Hoodie');
+
+INSERT INTO FanVoting (KonserID, JudulPolling, OpsiPilihan, BatasWaktu) VALUES
+(@KonserA, 'Lagu Encore Penutup Konser?', 'Sepanjang Usia (Acoustic) | Cahaya Kota (Full Band)', '2027-02-14 19:00:00'),
+(@KonserB, 'Tema Dresscode Area Festival?', 'Retro 80s Neon | All Black Cyber', '2027-03-20 18:00:00');
+
+DECLARE @VoteA INT = (SELECT TOP 1 VotingID FROM FanVoting WHERE KonserID = @KonserA);
+DECLARE @VoteB INT = (SELECT TOP 1 VotingID FROM FanVoting WHERE KonserID = @KonserB);
+
+EXEC SP_TambahPemesanan @User1, @KatVVIP, 2, 'QRIS';
+DECLARE @Pesan1 INT = (SELECT TOP 1 PemesananID FROM Pemesanan WHERE UserID = @User1 ORDER BY PemesananID DESC);
+
+EXEC SP_TambahPemesanan @User2, @KatFest, 3, 'TRANSFER_BANK';
+DECLARE @Pesan2 INT = (SELECT TOP 1 PemesananID FROM Pemesanan WHERE UserID = @User2 ORDER BY PemesananID DESC);
+
+EXEC SP_TambahPemesanan @User3, @KatVIP, 1, 'EWALLET';
+DECLARE @Pesan3 INT = (SELECT TOP 1 PemesananID FROM Pemesanan WHERE UserID = @User3 ORDER BY PemesananID DESC);
+
+EXEC SP_TambahPemesanan @User1, @KatPlat, 2, 'QRIS';
+DECLARE @Pesan4 INT = (SELECT TOP 1 PemesananID FROM Pemesanan WHERE UserID = @User1 ORDER BY PemesananID DESC);
+
+EXEC SP_VerifikasiPembayaran @Pesan1, @Admin1, 'LUNAS';
+EXEC SP_VerifikasiPembayaran @Pesan2, @Admin1, 'LUNAS';
+EXEC SP_VerifikasiPembayaran @Pesan3, @Admin1, 'DITOLAK';
+
+DECLARE @KodeCheckIn NVARCHAR(50) = (SELECT TOP 1 KodeTiket FROM Tiket WHERE PemesananID = @Pesan1);
+EXEC SP_CheckInTiket @KodeCheckIn;
+
+EXEC SP_PesanMerchandise @User1, @MerchStick, 1, 'QRIS';
+EXEC SP_PesanMerchandise @User2, @MerchTee, 2, 'TUNAI';
+EXEC SP_PesanMerchandise @User3, @MerchHoodie, 1, 'QRIS';
+
+EXEC SP_SubmitVoting @VoteA, @User1, 'Cahaya Kota (Full Band)';
+EXEC SP_SubmitVoting @VoteA, @User2, 'Sepanjang Usia (Acoustic)';
+GO
+
+
+==========================================================================================================================================
 CREATE DATABASE DB_KonserMusik;
 USE DB_KonserMusik;
 
@@ -5,6 +112,7 @@ CREATE TABLE Users (
     UserID INT IDENTITY(1,1) PRIMARY KEY,
     NamaLengkap NVARCHAR(100) NOT NULL,
     Email NVARCHAR(150) NOT NULL UNIQUE,
+    Password NVARCHAR(255) NULL,
     NoHP NVARCHAR(20) NULL,
     RoleUser NVARCHAR(20) NOT NULL CHECK (RoleUser IN ('ADMIN', 'PENONTON', 'CREW')),
     CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE()
@@ -399,4 +507,37 @@ BEGIN
 		END CATCH
 	END
 END
+GO
+
+
+-- ============================================
+-- TRIGGER
+-- ============================================
+CREATE OR ALTER TRIGGER TR_ValidasiKapasitasKonser
+ON KategoriTiket
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT (UPDATE(Kuota) OR UPDATE(KonserID))
+        RETURN;
+
+    IF EXISTS (
+        SELECT 1
+        FROM Konser k
+        INNER JOIN (
+            SELECT kt.KonserID, SUM(kt.Kuota) AS TotalKuotaKategori
+            FROM KategoriTiket kt
+            WHERE kt.KonserID IN (SELECT DISTINCT KonserID FROM inserted)
+            GROUP BY kt.KonserID
+        ) agg ON k.KonserID = agg.KonserID
+        WHERE agg.TotalKuotaKategori > k.KapasitasTotal
+    )
+    BEGIN
+        RAISERROR('Total kuota seluruh kategori tiket melebihi kapasitas total venue konser.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+END;
 GO

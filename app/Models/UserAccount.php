@@ -13,6 +13,7 @@ class UserAccount extends Model
     protected $fillable = [
         'NamaLengkap',
         'Email',
+        'Password',
         'NoHP',
         'RoleUser',
         'CreatedAt',

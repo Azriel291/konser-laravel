@@ -19,7 +19,7 @@ Dokumentasi ini merangkum arsitektur database **Microsoft SQL Server (`DB_Konser
 ## 2. Struktur Database (13 Tabel — 3NF)
 
 1. **`Users`**
-   - Kolom: `UserID` (PK), `NamaLengkap`, `Email`, `NoHP`, `RoleUser` (`ADMIN`, `PENONTON`, `CREW`), `CreatedAt`
+   - Kolom: `UserID` (PK), `NamaLengkap`, `Email`, `Password`, `NoHP`, `RoleUser` (`ADMIN`, `PENONTON`, `CREW`), `CreatedAt`
 2. **`Konser`**
    - Kolom: `KonserID` (PK), `NamaKonser`, `LokasiVenue`, `TanggalKonser`, `KapasitasTotal`, `StatusKonser`
 3. **`Artis`**
@@ -61,6 +61,13 @@ Seluruh transaksi utama pada aplikasi Laravel memanggil Stored Procedure di SQL 
    - Memvalidasi stok, menambah `Terpesan` di `Merchandise`, dan men-generate `KodePickup` (`PKP-001-0001-XXXXXX`) untuk pengambilan di booth venue.
 5. **`SP_SubmitVoting`** (`@VotingID, @UserID, @PilihanOpsi`)
    - Memvalidasi batas waktu polling dan memastikan pemilih memiliki tiket berstatus `LUNAS` pada konser terkait (1 user hanya dapat memilih 1 kali per sesi voting).
+
+---
+
+## 3.1. Trigger Database
+
+1. **`TR_ValidasiKapasitasKonser`** (`ON KategoriTiket AFTER INSERT, UPDATE`)
+   - Memvalidasi agar total `Kuota` seluruh kategori tiket pada suatu konser tidak melebihi `Konser.KapasitasTotal` (mencegah *over-capacity*). Jika melebihi kapasitas, transaksi otomatis di-`ROLLBACK` dengan pesan `RAISERROR`.
 
 ---
 
