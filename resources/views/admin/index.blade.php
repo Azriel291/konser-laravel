@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dasher')
 
 @section('title', 'Panel Admin & Crew Gate')
 

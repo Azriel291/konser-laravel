@@ -6,43 +6,50 @@
 @php
     $activeTab = request()->query('tab', 'event');
 @endphp
-<div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+<div class="mb-6 tiket-hero-bg text-white p-6 rounded-3xl shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Portal Penonton</h1>
-        <p class="text-sm text-slate-500">Jelajahi konser, pesan tiket, beli merchandise, dan ikuti Fan Voting</p>
+        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold bg-[#FEDC00] text-[#0B1437] mb-2">
+            <i class="bi bi-ticket-perforated-fill"></i> Portal Penonton
+        </span>
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Halo, {{ $authUser['NamaLengkap'] }}!</h1>
+        <p class="text-sm text-blue-100 mt-1">Jelajahi konser, pesan tiket resmi, beli merchandise, dan ikuti Fan Voting</p>
     </div>
-    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg text-xs">
-        <span class="text-slate-500">Login sebagai:</span>
-        <strong class="text-slate-900">{{ $authUser['NamaLengkap'] }}</strong>
-        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 font-semibold">{{ $authUser['RoleUser'] }}</span>
+    <div class="flex items-center gap-2.5 bg-white/15 backdrop-blur-md border border-white/20 px-4 py-2.5 rounded-2xl text-xs">
+        <div class="w-8 h-8 rounded-full bg-[#FEDC00] text-[#0B1437] font-display font-bold flex items-center justify-center">
+            {{ strtoupper(substr($authUser['NamaLengkap'], 0, 1)) }}
+        </div>
+        <div>
+            <p class="font-bold text-white leading-tight">{{ $authUser['NamaLengkap'] }}</p>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#FEDC00]">{{ $authUser['RoleUser'] }}</span>
+        </div>
     </div>
 </div>
 <div class="flex flex-wrap gap-2 mb-6">
     @foreach([
-        'event' => '1. Event, Rundown & Venue',
-        'tiket' => '2. Pesan Tiket & Tiket Saya',
-        'merch' => '3. Merchandise & Pickup',
-        'voting' => '4. Fan Voting',
-    ] as $key => $label)
+        'event' => ['label' => '1. Event, Rundown & Venue', 'icon' => 'bi-calendar-event'],
+        'tiket' => ['label' => '2. Pesan Tiket & Tiket Saya', 'icon' => 'bi-ticket-perforated'],
+        'merch' => ['label' => '3. Merchandise & Pickup', 'icon' => 'bi-bag-heart'],
+        'voting' => ['label' => '4. Fan Voting', 'icon' => 'bi-bar-chart-fill'],
+    ] as $key => $item)
         <a href="{{ route('penonton.index', ['user_id' => $selectedUserId, 'tab' => $key]) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition {{ $activeTab === $key ? 'bg-indigo-600 text-white shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100' }}">
-            {{ $label }}
+           class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5 {{ $activeTab === $key ? 'bg-[#0064D2] text-white shadow-md shadow-blue-600/20' : 'bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF5FF] hover:text-[#0064D2]' }}">
+            <i class="bi {{ $item['icon'] }}"></i> {{ $item['label'] }}
         </a>
     @endforeach
 </div>
 @if($activeTab === 'event')
 <div class="space-y-6">
     @forelse($konsers as $k)
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="bg-gradient-to-r from-slate-900 to-indigo-900 text-white p-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="nexora-card overflow-hidden">
+            <div class="bg-gradient-to-r from-[#0064D2] via-[#155EEF] to-[#0B1437] text-white p-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/30 border border-indigo-400/40">{{ $k->StatusKonser }}</span>
-                    <h2 class="text-xl font-bold mt-2">{{ $k->NamaKonser }}</h2>
-                    <p class="text-sm text-indigo-200">{{ $k->LokasiVenue }} • {{ $k->TanggalKonser }} • Kapasitas {{ number_format($k->KapasitasTotal) }}</p>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FEDC00] text-[#0B1437]">{{ $k->StatusKonser }}</span>
+                    <h2 class="font-display text-xl font-extrabold text-white mt-2">{{ $k->NamaKonser }}</h2>
+                    <p class="text-sm text-blue-100 mt-1"><i class="bi bi-geo-alt-fill text-[#FEDC00] mr-1"></i>{{ $k->LokasiVenue }} • {{ $k->TanggalKonser }} • Kapasitas {{ number_format($k->KapasitasTotal) }}</p>
                 </div>
-                <a href="{{ route('penonton.index', ['user_id' => $selectedUserId, 'tab' => 'tiket']) }}"
-                   class="px-4 py-2 bg-white text-indigo-900 font-semibold text-sm rounded-lg hover:bg-indigo-50">
-                    Beli Tiket →
+                <a href="{{ route('penonton.index', ['user_id' => $selectedUserId, 'tab' => 'tiket', 'konser_id' => $k->KonserID]) }}"
+                   class="px-5 py-2.5 bg-white text-[#0064D2] font-bold text-sm rounded-xl hover:bg-[#EEF5FF] shadow-sm transition">
+                    Beli Tiket <i class="bi bi-arrow-right ml-1"></i>
                 </a>
             </div>
 

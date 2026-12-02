@@ -1,19 +1,20 @@
-@extends('layouts.app')
+@extends('layouts.dasher')
 
 @section('title', 'Dashboard Ringkasan')
 
 @section('content')
-<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+@php $auth = session('auth_user'); @endphp
+<div class="dasher-gradient-banner rounded-2xl p-6 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Dashboard Ringkasan</h1>
-        <p class="text-sm text-slate-500">Statistik real-time langsung dari database <code>DB_KonserMusik</code></p>
+        <h1 class="text-2xl font-extrabold text-slate-900">Halo, {{ $auth['NamaLengkap'] ?? 'Admin' }}!</h1>
+        <p class="text-sm text-slate-600 mt-1">Pantau penjualan tiket, okupansi venue, dan statistik real-time dari <code>DB_KonserMusik</code>.</p>
     </div>
-    <div class="flex gap-2">
-        <a href="{{ route('penonton.index') }}" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm">
-            + Pesan Tiket / Merch
+    <div class="flex flex-wrap gap-2">
+        <a href="{{ route('penonton.index') }}" class="px-4 py-2.5 bg-[#0064D2] hover:bg-[#004B9F] text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition">
+            <i class="bi bi-plus-lg mr-1"></i>Pesan Tiket / Merch
         </a>
-        <a href="{{ route('admin.index') }}" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium rounded-lg shadow-sm">
-            Verifikasi &amp; Gate
+        <a href="{{ route('admin.index') }}" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition">
+            <i class="bi bi-patch-check mr-1"></i>Verifikasi &amp; Gate
         </a>
     </div>
 </div>
