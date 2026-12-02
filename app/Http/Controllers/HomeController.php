@@ -25,4 +25,10 @@ class HomeController extends Controller
 
         return view('home', compact('konsers', 'rundowns', 'merchList'));
     }
+
+    public function konserLibrary()
+    {
+        $konsers = Konser::with(['kategoriTiket'])->orderBy('TanggalKonser')->get();
+        return view('konser-library', compact('konsers'));
+    }
 }

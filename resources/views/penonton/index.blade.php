@@ -53,7 +53,7 @@
                         @forelse($k->rundowns as $r)
                             <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
                                 <p class="font-semibold text-sm text-slate-900">{{ $r->artis->NamaArtis ?? 'Artis #' . $r->ArtisID }}</p>
-                                <p class="text-xs text-slate-500">{{ $r->NamaPanggung }} • {{ $r->JamMulai }} - {{ $r->JamSelesai }}</p>
+                                <p class="text-xs text-slate-500">{{ $r->NamaPanggung }} • {{ \Carbon\Carbon::parse($r->JamMulai)->format('d M Y, H:i') }} - {{ \Carbon\Carbon::parse($r->JamSelesai)->format('H:i') }}</p>
                                 @if($r->artis)
                                     <p class="text-[11px] text-indigo-600 mt-0.5">{{ $r->artis->Genre }} ({{ $r->artis->NegaraAsal }})</p>
                                 @endif
@@ -121,7 +121,7 @@
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori Tiket</label>
                 <select name="KategoriID" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
                     @foreach($kategoriList as $kat)
-                        <option value="{{ $kat->KategoriID }}">
+                        <option value="{{ $kat->KategoriID }}" {{ ($selectedKategoriId ?? 0) === (int)$kat->KategoriID ? 'selected' : '' }}>
                             {{ $kat->konser->NamaKonser ?? '-' }} — {{ $kat->NamaKategori }} (Rp {{ number_format((float)$kat->Harga, 0, ',', '.') }} | Sisa: {{ $kat->sisa_kuota }})
                         </option>
                     @endforeach

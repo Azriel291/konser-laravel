@@ -33,10 +33,13 @@
     </div>
 </div>
 <div class="mb-8">
-    <h2 class="text-lg font-bold text-slate-900 mb-3">Konser Aktif &amp; Kategori Tiket</h2>
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold text-slate-900">Konser Aktif &amp; Kategori Tiket</h2>
+        <a href="{{ route('konser.library') }}" class="text-xs font-semibold text-indigo-600 hover:underline">Lihat Selengkapnya →</a>
+    </div>
+    <div class="flex gap-5 overflow-x-auto pb-3 snap-x snap-mandatory">
         @forelse($konsers as $k)
-            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-w-[320px] sm:min-w-[400px] max-w-[400px] shrink-0 snap-start">
                 <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
                     <div>
                         <h3 class="font-bold text-lg text-slate-900">{{ $k->NamaKonser }}</h3>
@@ -44,9 +47,9 @@
                     </div>
                     <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">{{ $k->StatusKonser }}</span>
                 </div>
-                <div class="p-5">
+                <div class="p-5 flex-1 flex flex-col">
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Daftar Harga Tiket</p>
-                    <div class="space-y-2 mb-4">
+                    <div class="space-y-2 mb-4 flex-1 {{ $k->kategoriTiket->count() > 3 ? 'max-h-40 overflow-y-auto pr-1' : '' }}">
                         @forelse($k->kategoriTiket as $kat)
                             <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-sm">
                                 <div>
@@ -61,11 +64,11 @@
                     </div>
 
                     @if($auth)
-                        <a href="{{ route('penonton.index', ['tab' => 'tiket']) }}" class="block text-center w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">
+                        <a href="{{ route('penonton.index', ['tab' => 'tiket', 'konser_id' => $k->KonserID]) }}" class="mt-auto block text-center w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">
                             Pesan Tiket Sekarang
                         </a>
                     @else
-                        <a href="{{ route('login') }}" class="block text-center w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg">
+                        <a href="{{ route('login') }}" class="mt-auto block text-center w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg">
                             Login untuk Beli Tiket
                         </a>
                     @endif
@@ -77,11 +80,14 @@
     </div>
 </div>
 <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mb-8">
-    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="font-bold text-slate-900">Jadwal Rundown Artis</h2>
             <p class="text-xs text-slate-500">Data diambil langsung dari SQL Server View <code>VW_JadwalRundownKonser</code></p>
         </div>
+        <input type="text" id="searchRundownInput" onkeyup="filterRundown()"
+               placeholder="Cari artis, konser, genre, atau panggung..."
+               class="w-full sm:w-72 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500">
     </div>
     <div class="overflow-x-auto">
         <table class="w-full text-sm text-left">
@@ -96,12 +102,12 @@
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse($rundowns as $r)
-                    <tr class="hover:bg-slate-50">
+                    <tr class="rundown-row hover:bg-slate-50" data-search="{{ strtolower($r->NamaKonser . ' ' . $r->NamaArtis . ' ' . $r->Genre . ' ' . $r->NamaPanggung) }}">
                         <td class="px-4 py-3 font-medium text-slate-900">{{ $r->NamaKonser }}</td>
                         <td class="px-4 py-3 font-semibold text-indigo-700">{{ $r->NamaArtis }}</td>
                         <td class="px-4 py-3 text-xs text-slate-600">{{ $r->Genre }} ({{ $r->NegaraAsal }})</td>
                         <td class="px-4 py-3 text-xs">{{ $r->NamaPanggung }}</td>
-                        <td class="px-4 py-3 text-xs text-slate-600">{{ $r->JamMulai }} — {{ $r->JamSelesai }}</td>
+                        <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">{{ \Carbon\Carbon::parse($r->JamMulai)->format('d M Y, H:i') }} — {{ \Carbon\Carbon::parse($r->JamSelesai)->format('H:i') }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Belum ada jadwal rundown.</td></tr>
@@ -111,23 +117,57 @@
     </div>
 </div>
 <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
             <h2 class="font-bold text-slate-900">Katalog Merchandise Resmi</h2>
             <p class="text-xs text-slate-500">Pre-order online dan ambil langsung di booth venue konser</p>
         </div>
-        @if(!$auth)
-            <a href="{{ route('login') }}" class="text-xs font-semibold text-indigo-600 hover:underline">Login untuk Pre-Order →</a>
-        @endif
+        <div class="flex items-center gap-3">
+            <input type="text" id="searchMerchInput" onkeyup="filterMerch()"
+                   placeholder="Cari merchandise atau konser..."
+                   class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500">
+            @if(!$auth)
+                <a href="{{ route('login') }}" class="text-xs font-semibold text-indigo-600 hover:underline whitespace-nowrap">Login untuk Pre-Order →</a>
+            @endif
+        </div>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 {{ $merchList->count() > 9 ? 'max-h-[540px] overflow-y-auto pr-1' : '' }}">
         @forelse($merchList as $m)
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
-                <p class="text-xs text-indigo-600 font-semibold">{{ $m->konser->NamaKonser ?? '-' }}</p>
-                <h3 class="font-bold text-slate-900 mt-0.5">{{ $m->NamaItem }}</h3>
-                <div class="flex items-center justify-between mt-3">
-                    <span class="font-bold text-slate-900">Rp {{ number_format((float)$m->Harga, 0, ',', '.') }}</span>
-                    <span class="text-xs text-slate-500">Sisa stok: {{ $m->sisa_stok }}</span>
+            @php
+                $itemLower = strtolower((string)$m->NamaItem);
+                $iconBg = 'from-indigo-500 to-purple-600';
+                $emoji = '🛍️';
+                if (str_contains($itemLower, 'kaos') || str_contains($itemLower, 't-shirt') || str_contains($itemLower, 'baju')) {
+                    $iconBg = 'from-sky-500 to-indigo-600';
+                    $emoji = '👕';
+                } elseif (str_contains($itemLower, 'hoodie') || str_contains($itemLower, 'jaket')) {
+                    $iconBg = 'from-slate-700 to-slate-900';
+                    $emoji = '🧥';
+                } elseif (str_contains($itemLower, 'totebag') || str_contains($itemLower, 'tas')) {
+                    $iconBg = 'from-amber-500 to-orange-600';
+                    $emoji = '👜';
+                } elseif (str_contains($itemLower, 'topi') || str_contains($itemLower, 'cap')) {
+                    $iconBg = 'from-emerald-500 to-teal-600';
+                    $emoji = '🧢';
+                } elseif (str_contains($itemLower, 'lightstick') || str_contains($itemLower, 'lanyard')) {
+                    $iconBg = 'from-pink-500 to-rose-600';
+                    $emoji = '✨';
+                }
+            @endphp
+            <div class="merch-card rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col"
+                 data-search="{{ strtolower($m->NamaItem . ' ' . ($m->konser->NamaKonser ?? '')) }}">
+                <div class="h-28 bg-gradient-to-br {{ $iconBg }} flex items-center justify-center text-4xl shadow-inner">
+                    <span>{{ $emoji }}</span>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <p class="text-xs text-indigo-600 font-semibold">{{ $m->konser->NamaKonser ?? '-' }}</p>
+                        <h3 class="font-bold text-slate-900 mt-0.5">{{ $m->NamaItem }}</h3>
+                    </div>
+                    <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-200/70">
+                        <span class="font-bold text-slate-900">Rp {{ number_format((float)$m->Harga, 0, ',', '.') }}</span>
+                        <span class="text-xs text-slate-500">Sisa stok: {{ $m->sisa_stok }}</span>
+                    </div>
                 </div>
             </div>
         @empty
@@ -135,4 +175,22 @@
         @endforelse
     </div>
 </div>
+
+<script>
+    function filterRundown() {
+        const q = document.getElementById('searchRundownInput').value.toLowerCase().trim();
+        document.querySelectorAll('.rundown-row').forEach(row => {
+            const text = row.getAttribute('data-search') || '';
+            row.style.display = text.includes(q) ? '' : 'none';
+        });
+    }
+
+    function filterMerch() {
+        const q = document.getElementById('searchMerchInput').value.toLowerCase().trim();
+        document.querySelectorAll('.merch-card').forEach(card => {
+            const text = card.getAttribute('data-search') || '';
+            card.style.display = text.includes(q) ? '' : 'none';
+        });
+    }
+</script>
 @endsection

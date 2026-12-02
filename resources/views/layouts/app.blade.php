@@ -138,7 +138,54 @@
         Kode berhasil disalin!
     </div>
 
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-lg">!</div>
+                <div>
+                    <h3 class="font-bold text-slate-900">Konfirmasi Hapus</h3>
+                    <p id="deleteModalMessage" class="text-xs text-slate-500">Apakah Anda yakin ingin menghapus data ini?</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-5">
+                <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                    Batal
+                </button>
+                <button type="button" id="confirmDeleteBtn" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
+        let pendingDeleteForm = null;
+
+        function openDeleteModal(event, form, message) {
+            event.preventDefault();
+            pendingDeleteForm = form;
+            document.getElementById('deleteModalMessage').textContent = message || 'Apakah Anda yakin ingin menghapus data ini?';
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            return false;
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteForm = null;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
+            if (pendingDeleteForm) {
+                const formToSubmit = pendingDeleteForm;
+                closeDeleteModal();
+                formToSubmit.submit();
+            }
+        });
+
         function copyText(text) {
             navigator.clipboard.writeText(text).then(() => {
                 const toast = document.getElementById('copyToast');

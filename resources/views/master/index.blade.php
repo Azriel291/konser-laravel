@@ -54,7 +54,7 @@
                     <td class="px-4 py-3"><div class="font-semibold">{{ $u->NamaLengkap }}</div><div class="text-xs text-slate-500">{{ $u->Email }} • {{ $u->NoHP }}</div></td>
                     <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100">{{ $u->RoleUser }}</span></td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['users', $u->UserID]) }}" method="POST" onsubmit="return confirm('Hapus user ini?')">
+                        <form action="{{ route('master.destroy', ['users', $u->UserID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus user ini?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -98,7 +98,7 @@
                     <td class="px-4 py-3">{{ number_format($k->KapasitasTotal) }}</td>
                     <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs bg-indigo-50 text-indigo-700 font-semibold">{{ $k->StatusKonser }}</span></td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['konser', $k->KonserID]) }}" method="POST" onsubmit="return confirm('Hapus konser ini?')">
+                        <form action="{{ route('master.destroy', ['konser', $k->KonserID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus konser ini?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -135,7 +135,7 @@
                     <td class="px-4 py-3">{{ $a->Genre }}</td>
                     <td class="px-4 py-3">{{ $a->NegaraAsal }}</td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['artis', $a->ArtisID]) }}" method="POST" onsubmit="return confirm('Hapus artis ini?')">
+                        <form action="{{ route('master.destroy', ['artis', $a->ArtisID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus artis ini?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -177,9 +177,9 @@
                 <tr>
                     <td class="px-4 py-3 text-xs">{{ $r->konser->NamaKonser ?? '-' }}</td>
                     <td class="px-4 py-3 font-semibold">{{ $r->artis->NamaArtis ?? '-' }}</td>
-                    <td class="px-4 py-3 text-xs">{{ $r->NamaPanggung }} ({{ $r->JamMulai }} - {{ $r->JamSelesai }})</td>
+                    <td class="px-4 py-3 text-xs">{{ $r->NamaPanggung }} ({{ \Carbon\Carbon::parse($r->JamMulai)->format('d M Y, H:i') }} - {{ \Carbon\Carbon::parse($r->JamSelesai)->format('H:i') }})</td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['rundown', $r->RundownID]) }}" method="POST" onsubmit="return confirm('Hapus rundown?')">
+                        <form action="{{ route('master.destroy', ['rundown', $r->RundownID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus rundown?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -219,7 +219,7 @@
                     <td class="px-4 py-3">Rp {{ number_format((float)$kat->Harga, 0, ',', '.') }}</td>
                     <td class="px-4 py-3">{{ $kat->Terjual }} / {{ $kat->Kuota }}</td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['kategori', $kat->KategoriID]) }}" method="POST" onsubmit="return confirm('Hapus kategori?')">
+                        <form action="{{ route('master.destroy', ['kategori', $kat->KategoriID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus kategori?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -259,7 +259,7 @@
                     <td class="px-4 py-3">Rp {{ number_format((float)$m->Harga, 0, ',', '.') }}</td>
                     <td class="px-4 py-3">{{ $m->Terpesan }} / {{ $m->Stok }}</td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['merchandise', $m->MerchID]) }}" method="POST" onsubmit="return confirm('Hapus merchandise?')">
+                        <form action="{{ route('master.destroy', ['merchandise', $m->MerchID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus merchandise?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -304,7 +304,7 @@
                     <td class="px-4 py-3 text-xs">{{ $l->KategoriLokasi }}</td>
                     <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100">{{ $l->StatusKepadatan }}</span></td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['lokasi', $l->LokasiID]) }}" method="POST" onsubmit="return confirm('Hapus lokasi?')">
+                        <form action="{{ route('master.destroy', ['lokasi', $l->LokasiID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus lokasi?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -344,7 +344,7 @@
                     <td class="px-4 py-3 text-xs">{{ $p->konser->NamaKonser ?? '-' }}</td>
                     <td class="px-4 py-3"><div class="font-semibold">{{ $p->Judul }}</div><div class="text-xs text-slate-500">{{ $p->IsiPengumuman }}</div></td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['pengumuman', $p->PengumumanID]) }}" method="POST" onsubmit="return confirm('Hapus pengumuman?')">
+                        <form action="{{ route('master.destroy', ['pengumuman', $p->PengumumanID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus pengumuman?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -383,7 +383,7 @@
                     <td class="px-4 py-3"><div class="font-semibold">{{ $v->JudulPolling }}</div><div class="text-xs text-slate-500">{{ $v->OpsiPilihan }}</div></td>
                     <td class="px-4 py-3 text-xs">{{ $v->BatasWaktu }}</td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['voting', $v->VotingID]) }}" method="POST" onsubmit="return confirm('Hapus voting?')">
+                        <form action="{{ route('master.destroy', ['voting', $v->VotingID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus voting?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>

@@ -30,6 +30,11 @@ class PenontonController extends Controller
         ])->orderBy('TanggalKonser')->get();
 
         $kategoriList = KategoriTiket::with('konser')->orderBy('KonserID')->orderBy('Harga')->get();
+        $selectedKonserId = (int) request()->query('konser_id', 0);
+        $selectedKategoriId = (int) request()->query('kategori_id', 0);
+        if ($selectedKategoriId === 0 && $selectedKonserId > 0) {
+            $selectedKategoriId = (int) ($kategoriList->firstWhere('KonserID', $selectedKonserId)?->KategoriID ?? 0);
+        }
 
         $myTickets = Tiket::with(['pemesanan.user', 'kategori.konser'])
             ->whereHas('pemesanan', fn ($q) => $q->where('UserID', $selectedUserId))
@@ -52,6 +57,7 @@ class PenontonController extends Controller
             'selectedUserId',
             'konsers',
             'kategoriList',
+            'selectedKategoriId',
             'myTickets',
             'merchList',
             'myMerchOrders',
