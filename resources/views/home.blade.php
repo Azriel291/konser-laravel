@@ -102,11 +102,11 @@
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse($rundowns as $r)
-                    <tr class="rundown-row hover:bg-slate-50" data-search="{{ strtolower($r->NamaKonser . ' ' . $r->NamaArtis . ' ' . $r->Genre . ' ' . $r->NamaPanggung) }}">
+                    <tr class="rundown-row hover:bg-slate-50" data-search="{{ strtolower($r->NamaKonser . ' ' . $r->NamaArtis . ' ' . $r->Genre . ' ' . $r->PanggungTampil) }}">
                         <td class="px-4 py-3 font-medium text-slate-900">{{ $r->NamaKonser }}</td>
                         <td class="px-4 py-3 font-semibold text-indigo-700">{{ $r->NamaArtis }}</td>
                         <td class="px-4 py-3 text-xs text-slate-600">{{ $r->Genre }} ({{ $r->NegaraAsal }})</td>
-                        <td class="px-4 py-3 text-xs">{{ $r->NamaPanggung }}</td>
+                        <td class="px-4 py-3 text-xs">{{ $r->PanggungTampil }}</td>
                         <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">{{ \Carbon\Carbon::parse($r->JamMulai)->format('d M Y, H:i') }} — {{ \Carbon\Carbon::parse($r->JamSelesai)->format('H:i') }}</td>
                     </tr>
                 @empty
