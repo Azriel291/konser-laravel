@@ -240,8 +240,18 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @forelse($merchList as $m)
-            <div class="merch-card rounded-2xl border border-slate-200/80 bg-[#F7F9FC] hover:bg-white hover:shadow-md transition p-4 flex flex-col justify-between"
+            @php
+                $itemLower = strtolower((string)$m->NamaItem);
+                $merchImg = (str_contains($itemLower, 'totebag') || str_contains($itemLower, 'tas'))
+                    ? asset('images/merch-totebag.jpg')
+                    : asset('images/merch-tshirt.jpg');
+            @endphp
+            <div class="merch-card rounded-2xl border border-slate-200/80 bg-[#F7F9FC] hover:bg-white hover:shadow-md transition overflow-hidden flex flex-col justify-between"
                  data-search="{{ strtolower($m->NamaItem . ' ' . ($m->konser->NamaKonser ?? '')) }}">
+                <div class="h-40 bg-slate-100 overflow-hidden">
+                    <img src="{{ $merchImg }}" alt="{{ $m->NamaItem }}" class="w-full h-full object-cover">
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-2">
                         <span class="text-[11px] font-bold text-[#0064D2] bg-[#EEF5FF] px-2.5 py-0.5 rounded-full">
@@ -262,6 +272,7 @@
                             Masuk
                         </a>
                     @endif
+                </div>
                 </div>
             </div>
         @empty

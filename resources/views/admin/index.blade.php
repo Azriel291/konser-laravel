@@ -100,7 +100,7 @@
                         <td class="px-4 py-3 font-mono text-xs">#{{ $p->PemesananID }}</td>
                         <td class="px-4 py-3">
                             <p class="font-semibold text-slate-900">{{ $p->user->NamaLengkap ?? 'User #' . $p->UserID }}</p>
-                            <p class="text-xs text-slate-500">{{ $p->TanggalPesan }}</p>
+                            <p class="text-xs text-slate-500">{{ \Carbon\Carbon::parse($p->TanggalPesan)->format('d M Y, H:i') }}</p>
                         </td>
                         <td class="px-4 py-3 text-xs text-slate-600">
                             {{ $p->tikets->count() }} tiket

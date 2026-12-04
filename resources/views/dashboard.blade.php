@@ -89,7 +89,7 @@
                 <div class="border border-slate-100 rounded-lg p-3.5 bg-slate-50">
                     <p class="text-xs text-indigo-600 font-semibold">{{ $v->konser->NamaKonser ?? '-' }}</p>
                     <h3 class="font-semibold text-sm text-slate-900 mt-0.5">{{ $v->JudulPolling }}</h3>
-                    <p class="text-[11px] text-slate-500 mb-3">Total suara: {{ $v->total_votes }} • Batas: {{ $v->BatasWaktu }}</p>
+                    <p class="text-[11px] text-slate-500 mb-3">Total suara: {{ $v->total_votes }} • Batas: {{ \Carbon\Carbon::parse($v->BatasWaktu)->format('d M Y, H:i') }}</p>
                     <div class="space-y-2">
                         @foreach($v->results as $r)
                             <div>

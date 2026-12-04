@@ -381,7 +381,7 @@
                 <tr>
                     <td class="px-4 py-3 text-xs">{{ $v->konser->NamaKonser ?? '-' }}</td>
                     <td class="px-4 py-3"><div class="font-semibold">{{ $v->JudulPolling }}</div><div class="text-xs text-slate-500">{{ $v->OpsiPilihan }}</div></td>
-                    <td class="px-4 py-3 text-xs">{{ $v->BatasWaktu }}</td>
+                    <td class="px-4 py-3 text-xs">{{ \Carbon\Carbon::parse($v->BatasWaktu)->format('d M Y, H:i') }}</td>
                     <td class="px-4 py-3 text-right">
                         <form action="{{ route('master.destroy', ['voting', $v->VotingID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus voting?')">
                             @csrf @method('DELETE')

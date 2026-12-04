@@ -80,7 +80,7 @@ class PenontonController extends Controller
         );
 
         return redirect()
-            ->route('penonton.index', ['tab' => 'tiket'])
+            ->route('penonton.index', ['tab' => 'tiket_saya'])
             ->with($res['success'] ? 'success' : 'error', '[SP_TambahPemesanan] ' . $res['message']);
     }
 
@@ -99,7 +99,7 @@ class PenontonController extends Controller
         );
 
         return redirect()
-            ->route('penonton.index', ['tab' => 'merch'])
+            ->route('penonton.index', ['tab' => 'tiket_saya'])
             ->with($res['success'] ? 'success' : 'error', '[SP_PesanMerchandise] ' . $res['message']);
     }
 

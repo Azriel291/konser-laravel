@@ -27,9 +27,10 @@
 <div class="flex flex-wrap gap-2 mb-6">
     @foreach([
         'event' => ['label' => '1. Event, Rundown & Venue', 'icon' => 'bi-calendar-event'],
-        'tiket' => ['label' => '2. Pesan Tiket & Tiket Saya', 'icon' => 'bi-ticket-perforated'],
-        'merch' => ['label' => '3. Merchandise & Pickup', 'icon' => 'bi-bag-heart'],
-        'voting' => ['label' => '4. Fan Voting', 'icon' => 'bi-bar-chart-fill'],
+        'tiket_saya' => ['label' => '2. Tiket & Merch Saya (' . ($myTickets->count() + $myMerchOrders->count()) . ')', 'icon' => 'bi-qr-code'],
+        'tiket' => ['label' => '3. Pesan Tiket', 'icon' => 'bi-ticket-perforated'],
+        'merch' => ['label' => '4. Merchandise', 'icon' => 'bi-bag-heart'],
+        'voting' => ['label' => '5. Fan Voting', 'icon' => 'bi-bar-chart-fill'],
     ] as $key => $item)
         <a href="{{ route('penonton.index', ['user_id' => $selectedUserId, 'tab' => $key]) }}"
            class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5 {{ $activeTab === $key ? 'bg-[#0064D2] text-white shadow-md shadow-blue-600/20' : 'bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF5FF] hover:text-[#0064D2]' }}">
@@ -102,7 +103,7 @@
                             <div class="p-3 rounded-lg bg-amber-50/70 border border-amber-200/70">
                                 <p class="font-semibold text-sm text-amber-950">{{ $ann->Judul }}</p>
                                 <p class="text-xs text-amber-900 mt-1">{{ $ann->IsiPengumuman }}</p>
-                                <p class="text-[11px] text-amber-700 mt-1.5">{{ $ann->WaktuPublikasi }} • Oleh: {{ $ann->creator->NamaLengkap ?? 'Admin' }}</p>
+                                <p class="text-[11px] text-amber-700 mt-1.5">{{ \Carbon\Carbon::parse($ann->WaktuPublikasi)->format('d M Y, H:i') }} • Oleh: {{ $ann->creator->NamaLengkap ?? 'Admin' }}</p>
                             </div>
                         @empty
                             <p class="text-xs text-slate-400">Belum ada pengumuman.</p>
@@ -117,6 +118,31 @@
 </div>
 @endif
 @if($activeTab === 'tiket')
+@php
+    $konserPreviewMap = $konsers->keyBy('KonserID')->map(function ($k) {
+        return [
+            'id' => $k->KonserID,
+            'nama' => $k->NamaKonser,
+            'lokasi' => $k->LokasiVenue,
+            'tanggal' => $k->TanggalKonser,
+            'status' => $k->StatusKonser,
+            'kategoris' => $k->kategoriTiket->map(fn ($kat) => [
+                'id' => $kat->KategoriID,
+                'nama' => $kat->NamaKategori,
+                'harga' => number_format((float) $kat->Harga, 0, ',', '.'),
+                'sisa' => $kat->sisa_kuota,
+            ])->values(),
+            'artis' => $k->rundowns->map(fn ($r) => [
+                'nama' => $r->artis->NamaArtis ?? 'Artis',
+                'genre' => $r->artis->Genre ?? '-',
+                'panggung' => $r->NamaPanggung,
+                'jam' => \Carbon\Carbon::parse($r->JamMulai)->format('d M Y, H:i') . ' - ' . \Carbon\Carbon::parse($r->JamSelesai)->format('H:i'),
+            ])->values(),
+        ];
+    });
+    $initialKat = $kategoriList->firstWhere('KategoriID', $selectedKategoriId ?: ($kategoriList->first()?->KategoriID ?? 0));
+    $initialKonserId = $initialKat?->KonserID ?? ($konsers->first()?->KonserID ?? 0);
+@endphp
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 h-fit">
         <h2 class="text-lg font-bold text-slate-900 mb-1">Pesan Tiket Konser</h2>
@@ -125,13 +151,20 @@
             @csrf
             <input type="hidden" name="UserID" value="{{ $selectedUserId }}">
             <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori Tiket</label>
-                <select name="KategoriID" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-                    @foreach($kategoriList as $kat)
-                        <option value="{{ $kat->KategoriID }}" {{ ($selectedKategoriId ?? 0) === (int)$kat->KategoriID ? 'selected' : '' }}>
-                            {{ $kat->konser->NamaKonser ?? '-' }} — {{ $kat->NamaKategori }} (Rp {{ number_format((float)$kat->Harga, 0, ',', '.') }} | Sisa: {{ $kat->sisa_kuota }})
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Konser</label>
+                <select id="konserSelect" onchange="onKonserChange(this.value)"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                    @foreach($konsers as $k)
+                        <option value="{{ $k->KonserID }}" {{ (int)$initialKonserId === (int)$k->KonserID ? 'selected' : '' }}>
+                            {{ $k->NamaKonser }} ({{ $k->TanggalKonser }})
                         </option>
                     @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori Tiket</label>
+                <select id="kategoriSelect" name="KategoriID" required
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
                 </select>
             </div>
             <div>
@@ -152,10 +185,112 @@
             </button>
         </form>
     </div>
+
     <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="relative h-48 bg-slate-900 overflow-hidden">
+            <img src="{{ asset('images/concert-banner.jpg') }}" alt="Preview Konser" class="w-full h-full object-cover opacity-85">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/95 via-slate-900/40 to-transparent"></div>
+            <span id="previewStatus" class="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white"></span>
+            <div class="absolute bottom-4 left-5 right-5 text-white">
+                <p class="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold">Preview Konser Dipilih</p>
+                <h2 id="previewNama" class="text-xl sm:text-2xl font-bold leading-tight mt-0.5"></h2>
+                <p id="previewMeta" class="text-xs text-slate-200 mt-1"></p>
+            </div>
+        </div>
+        <div class="p-6 space-y-6">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3">Lineup Artis yang Tampil</h3>
+                <div id="previewArtisList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-44 overflow-y-auto pr-1"></div>
+            </div>
+            <div class="pt-5 border-t border-slate-100">
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3">Rundown / Jadwal Konser</h3>
+                <div id="previewRundownList" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const konserPreviewData = @json($konserPreviewMap);
+    const initialSelectedKategoriId = {{ (int) ($selectedKategoriId ?: ($initialKat?->KategoriID ?? 0)) }};
+
+    function populateKategoriOptions(konserId, preferredKategoriId = null) {
+        const k = konserPreviewData[konserId];
+        const select = document.getElementById('kategoriSelect');
+        select.innerHTML = '';
+        if (!k || !k.kategoris || k.kategoris.length === 0) {
+            select.innerHTML = '<option value="">-- Belum ada kategori tiket --</option>';
+            return;
+        }
+        k.kategoris.forEach(kat => {
+            const opt = document.createElement('option');
+            opt.value = kat.id;
+            opt.textContent = `${kat.nama} (Rp ${kat.harga} | Sisa: ${kat.sisa})`;
+            if (preferredKategoriId && Number(preferredKategoriId) === Number(kat.id)) {
+                opt.selected = true;
+            }
+            select.appendChild(opt);
+        });
+    }
+
+    function renderKonserPreview(konserId) {
+        const k = konserPreviewData[konserId];
+        if (!k) return;
+        document.getElementById('previewNama').textContent = k.nama;
+        document.getElementById('previewMeta').textContent = k.lokasi + ' • ' + k.tanggal;
+        document.getElementById('previewStatus').textContent = k.status;
+
+        const artisContainer = document.getElementById('previewArtisList');
+        const rundownContainer = document.getElementById('previewRundownList');
+
+        if (!k.artis || k.artis.length === 0) {
+            artisContainer.innerHTML = '<p class="text-xs text-slate-400 col-span-2">Belum ada artis untuk konser ini.</p>';
+            rundownContainer.innerHTML = '<p class="text-xs text-slate-400">Belum ada jadwal rundown untuk konser ini.</p>';
+            return;
+        }
+
+        artisContainer.innerHTML = k.artis.map(a => `
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0 text-sm">
+                    ${a.nama.charAt(0).toUpperCase()}
+                </div>
+                <div class="min-w-0">
+                    <p class="font-bold text-sm text-slate-900 truncate">${a.nama}</p>
+                    <p class="text-[11px] text-indigo-600 font-semibold truncate">${a.genre}</p>
+                </div>
+            </div>
+        `).join('');
+
+        rundownContainer.innerHTML = k.artis.map(a => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div>
+                    <span class="font-bold text-slate-900">${a.nama}</span>
+                    <span class="text-slate-400 mx-1">•</span>
+                    <span class="text-indigo-600 font-semibold">${a.panggung}</span>
+                </div>
+                <span class="font-medium text-slate-600 whitespace-nowrap">${a.jam}</span>
+            </div>
+        `).join('');
+    }
+
+    function onKonserChange(konserId) {
+        populateKategoriOptions(konserId);
+        renderKonserPreview(konserId);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        populateKategoriOptions({{ $initialKonserId }}, initialSelectedKategoriId);
+        renderKonserPreview({{ $initialKonserId }});
+    });
+</script>
+@endif
+
+@if($activeTab === 'tiket_saya')
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-100">
             <h2 class="text-lg font-bold text-slate-900">Tiket Saya ({{ $myTickets->count() }})</h2>
-            <p class="text-xs text-slate-500">Klik tombol salin untuk menyalin <code>KodeTiket</code> ke Gate Check-In</p>
+            <p class="text-xs text-slate-500">Tunjukkan <code>KodeTiket</code> di pintu masuk venue saat check-in</p>
         </div>
         <div class="divide-y divide-slate-100">
             @forelse($myTickets as $t)
@@ -183,50 +318,14 @@
                     </button>
                 </div>
             @empty
-                <div class="p-8 text-center text-sm text-slate-500">User ini belum memiliki tiket.</div>
+                <div class="p-8 text-center text-sm text-slate-500">Anda belum memiliki tiket.</div>
             @endforelse
         </div>
     </div>
-</div>
-@endif
-@if($activeTab === 'merch')
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 h-fit">
-        <h2 class="text-lg font-bold text-slate-900 mb-1">Pesan Merchandise</h2>
-        <p class="text-xs text-slate-500 mb-4">Menjalankan <code>EXEC SP_PesanMerchandise</code></p>
-        <form action="{{ route('penonton.pesan-merch') }}" method="POST" class="space-y-4">
-            @csrf
-            <input type="hidden" name="UserID" value="{{ $selectedUserId }}">
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Item Merchandise</label>
-                <select name="MerchID" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-                    @foreach($merchList as $m)
-                        <option value="{{ $m->MerchID }}">
-                            {{ $m->NamaItem }} — {{ $m->konser->NamaKonser ?? '-' }} (Rp {{ number_format((float)$m->Harga, 0, ',', '.') }} | Sisa: {{ $m->sisa_stok }})
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah</label>
-                <input type="number" name="Jumlah" min="1" max="20" value="1" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Metode Bayar</label>
-                <select name="MetodeBayar" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-                    <option value="QRIS">QRIS</option>
-                    <option value="EWALLET">EWALLET</option>
-                    <option value="TRANSFER_BANK">TRANSFER_BANK</option>
-                </select>
-            </div>
-            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg text-sm shadow">
-                Pesan Merchandise
-            </button>
-        </form>
-    </div>
-    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-100">
-            <h2 class="text-lg font-bold text-slate-900">Order Merchandise Saya ({{ $myMerchOrders->count() }})</h2>
+            <h2 class="text-lg font-bold text-slate-900">Merchandise Saya ({{ $myMerchOrders->count() }})</h2>
             <p class="text-xs text-slate-500">Tunjukkan <code>KodePickup</code> di booth venue konser saat pengambilan</p>
         </div>
         <div class="divide-y divide-slate-100">
@@ -246,11 +345,151 @@
                     </button>
                 </div>
             @empty
-                <div class="p-8 text-center text-sm text-slate-500">Belum ada pesanan merchandise untuk user ini.</div>
+                <div class="p-8 text-center text-sm text-slate-500">Anda belum memiliki pesanan merchandise.</div>
             @endforelse
         </div>
     </div>
 </div>
+@endif
+@if($activeTab === 'merch')
+@php
+    $merchByKonser = $konsers->keyBy('KonserID')->map(function ($k) use ($merchList) {
+        $items = $merchList->where('KonserID', $k->KonserID)->values()->map(function ($m) use ($k) {
+            $itemLower = strtolower((string) $m->NamaItem);
+            $img = (str_contains($itemLower, 'totebag') || str_contains($itemLower, 'tas'))
+                ? asset('images/merch-totebag.jpg')
+                : asset('images/merch-tshirt.jpg');
+            return [
+                'id' => $m->MerchID,
+                'nama' => $m->NamaItem,
+                'konser' => $k->NamaKonser,
+                'harga' => number_format((float) $m->Harga, 0, ',', '.'),
+                'sisa' => $m->sisa_stok,
+                'stok' => $m->Stok,
+                'img' => $img,
+            ];
+        });
+        return [
+            'id' => $k->KonserID,
+            'nama' => $k->NamaKonser,
+            'items' => $items,
+        ];
+    });
+    $initialMerchKonserId = $merchList->first()?->KonserID ?? ($konsers->first()?->KonserID ?? 0);
+@endphp
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 h-fit">
+        <h2 class="text-lg font-bold text-slate-900 mb-1">Pesan Merchandise</h2>
+        <p class="text-xs text-slate-500 mb-4">Menjalankan <code>EXEC SP_PesanMerchandise</code></p>
+        <form action="{{ route('penonton.pesan-merch') }}" method="POST" class="space-y-4">
+            @csrf
+            <input type="hidden" name="UserID" value="{{ $selectedUserId }}">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Konser</label>
+                <select id="merchKonserSelect" onchange="onMerchKonserChange(this.value)"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                    @foreach($konsers as $k)
+                        <option value="{{ $k->KonserID }}" {{ (int)$initialMerchKonserId === (int)$k->KonserID ? 'selected' : '' }}>
+                            {{ $k->NamaKonser }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Item Merchandise</label>
+                <select id="merchItemSelect" name="MerchID" required onchange="renderMerchPreview()"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah</label>
+                <input type="number" name="Jumlah" min="1" max="20" value="1" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Metode Bayar</label>
+                <select name="MetodeBayar" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="QRIS">QRIS</option>
+                    <option value="EWALLET">EWALLET</option>
+                    <option value="TRANSFER_BANK">TRANSFER_BANK</option>
+                </select>
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg text-sm shadow">
+                Pesan Merchandise
+            </button>
+        </form>
+    </div>
+
+    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div class="h-64 bg-slate-100 overflow-hidden relative">
+            <img id="merchPreviewImg" src="{{ asset('images/merch-tshirt.jpg') }}" alt="Preview Merchandise" class="w-full h-full object-cover">
+            <span id="merchPreviewKonser" class="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-bold bg-slate-900/80 text-white backdrop-blur-xs"></span>
+        </div>
+        <div class="p-6 flex-1 flex flex-col justify-between">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Preview Merchandise Dipilih</p>
+                <h2 id="merchPreviewNama" class="text-2xl font-bold text-slate-900 mt-1">-</h2>
+                <p class="text-sm text-slate-500 mt-1">Pre-order online dan ambil langsung di booth merchandise pada hari konser menggunakan <code>KodePickup</code>.</p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-500">Harga Satuan</p>
+                    <p id="merchPreviewHarga" class="text-2xl font-extrabold text-indigo-600">Rp 0</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs text-slate-500">Ketersediaan</p>
+                    <p id="merchPreviewStok" class="text-sm font-bold text-slate-800">-</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const merchDataByKonser = @json($merchByKonser);
+
+    function onMerchKonserChange(konserId) {
+        const k = merchDataByKonser[konserId];
+        const select = document.getElementById('merchItemSelect');
+        select.innerHTML = '';
+        if (!k || !k.items || k.items.length === 0) {
+            select.innerHTML = '<option value="">-- Belum ada merchandise untuk konser ini --</option>';
+            renderMerchPreview();
+            return;
+        }
+        k.items.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = `${item.nama} (Rp ${item.harga} | Sisa: ${item.sisa})`;
+            select.appendChild(opt);
+        });
+        renderMerchPreview();
+    }
+
+    function renderMerchPreview() {
+        const konserId = document.getElementById('merchKonserSelect').value;
+        const merchId = document.getElementById('merchItemSelect').value;
+        const k = merchDataByKonser[konserId];
+        const item = k && k.items ? k.items.find(i => Number(i.id) === Number(merchId)) : null;
+
+        if (!item) {
+            document.getElementById('merchPreviewNama').textContent = 'Belum ada merchandise';
+            document.getElementById('merchPreviewKonser').textContent = k ? k.nama : '-';
+            document.getElementById('merchPreviewHarga').textContent = '-';
+            document.getElementById('merchPreviewStok').textContent = '0 tersedia';
+            return;
+        }
+
+        document.getElementById('merchPreviewImg').src = item.img;
+        document.getElementById('merchPreviewNama').textContent = item.nama;
+        document.getElementById('merchPreviewKonser').textContent = item.konser;
+        document.getElementById('merchPreviewHarga').textContent = 'Rp ' + item.harga;
+        document.getElementById('merchPreviewStok').textContent = `Sisa ${item.sisa} dari ${item.stok} stok`;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        onMerchKonserChange({{ $initialMerchKonserId }});
+    });
+</script>
 @endif
 @if($activeTab === 'voting')
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -261,7 +500,7 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
             <p class="text-xs font-semibold text-indigo-600">{{ $v->konser->NamaKonser ?? '-' }}</p>
             <h2 class="text-lg font-bold text-slate-900 mt-0.5">{{ $v->JudulPolling }}</h2>
-            <p class="text-xs text-slate-500 mb-4">Batas Waktu: {{ $v->BatasWaktu }} • Total Suara: {{ $v->suara->count() }}</p>
+            <p class="text-xs text-slate-500 mb-4">Batas Waktu: {{ \Carbon\Carbon::parse($v->BatasWaktu)->format('d M Y, H:i') }} • Total Suara: {{ $v->suara->count() }}</p>
 
             @if($userVote)
                 <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 mb-4">
