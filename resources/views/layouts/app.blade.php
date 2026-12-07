@@ -60,7 +60,6 @@
         $role = $auth['RoleUser'] ?? null;
     @endphp
 
-    {{-- Top Navbar ala Nexora × tiket.com --}}
     <nav class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 shadow-[0_2px_12px_rgba(11,20,55,0.04)]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-[72px] gap-4">
@@ -177,7 +176,6 @@
         @yield('content')
     </main>
 
-    {{-- Footer ala Nexora × tiket.com --}}
     <footer class="mt-12 bg-[#0B1437] text-slate-300 border-t border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-2.5">

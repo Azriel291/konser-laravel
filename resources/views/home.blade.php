@@ -196,7 +196,14 @@
                 @forelse($rundowns as $r)
                     <tr class="rundown-row hover:bg-[#EEF5FF]/40 transition" data-search="{{ strtolower($r->NamaKonser . ' ' . $r->NamaArtis . ' ' . $r->Genre . ' ' . $r->NamaPanggung) }}">
                         <td class="px-6 py-3.5 font-semibold text-[#0B1437]">{{ $r->NamaKonser }}</td>
-                        <td class="px-6 py-3.5 font-bold text-[#0064D2]">{{ $r->NamaArtis }}</td>
+                        <td class="px-6 py-3.5 font-bold text-[#0064D2]">
+                            <div class="flex items-center gap-3">
+                                <img src="{{ \App\Models\Artis::photoUrlByName($r->NamaArtis) }}"
+                                     alt="{{ $r->NamaArtis }}"
+                                     class="w-10 h-10 rounded-full object-cover border border-slate-200 shadow-xs shrink-0 bg-slate-100">
+                                <span>{{ $r->NamaArtis }}</span>
+                            </div>
+                        </td>
                         <td class="px-6 py-3.5 text-xs text-slate-600">
                             <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">{{ $r->Genre }}</span>
                             <span class="text-slate-400 ml-1">{{ $r->NegaraAsal }}</span>

@@ -131,7 +131,15 @@
                 @foreach($artiss as $a)
                 <tr>
                     <td class="px-4 py-3 font-mono text-xs">#{{ $a->ArtisID }}</td>
-                    <td class="px-4 py-3 font-semibold">{{ $a->NamaArtis }}</td>
+                    <td class="px-4 py-3 font-semibold">
+                        <div class="flex items-center gap-3">
+                            <img src="{{ $a->photo_url }}" alt="{{ $a->NamaArtis }}" class="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100">
+                            <div>
+                                <div>{{ $a->NamaArtis }}</div>
+                                <div class="text-[11px] font-mono font-normal text-slate-400">public/images/artis/{{ $a->photo_slug }}.jpg</div>
+                            </div>
+                        </div>
+                    </td>
                     <td class="px-4 py-3">{{ $a->Genre }}</td>
                     <td class="px-4 py-3">{{ $a->NegaraAsal }}</td>
                     <td class="px-4 py-3 text-right">
@@ -176,7 +184,12 @@
                 @foreach($rundowns as $r)
                 <tr>
                     <td class="px-4 py-3 text-xs">{{ $r->konser->NamaKonser ?? '-' }}</td>
-                    <td class="px-4 py-3 font-semibold">{{ $r->artis->NamaArtis ?? '-' }}</td>
+                    <td class="px-4 py-3 font-semibold">
+                        <div class="flex items-center gap-2.5">
+                            <img src="{{ \App\Models\Artis::photoUrlByName($r->artis->NamaArtis ?? '') }}" alt="{{ $r->artis->NamaArtis ?? 'Artis' }}" class="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100">
+                            <span>{{ $r->artis->NamaArtis ?? '-' }}</span>
+                        </div>
+                    </td>
                     <td class="px-4 py-3 text-xs">{{ $r->NamaPanggung }} ({{ \Carbon\Carbon::parse($r->JamMulai)->format('d M Y, H:i') }} - {{ \Carbon\Carbon::parse($r->JamSelesai)->format('H:i') }})</td>
                     <td class="px-4 py-3 text-right">
                         <form action="{{ route('master.destroy', ['rundown', $r->RundownID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus rundown?')">

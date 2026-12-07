@@ -59,12 +59,17 @@
                     <h3 class="font-bold text-slate-900 text-sm mb-3 uppercase tracking-wider">Rundown Artis</h3>
                     <div class="space-y-2.5">
                         @forelse($k->rundowns as $r)
-                            <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
-                                <p class="font-semibold text-sm text-slate-900">{{ $r->artis->NamaArtis ?? 'Artis #' . $r->ArtisID }}</p>
-                                <p class="text-xs text-slate-500">{{ $r->NamaPanggung }} • {{ \Carbon\Carbon::parse($r->JamMulai)->format('d M Y, H:i') }} - {{ \Carbon\Carbon::parse($r->JamSelesai)->format('H:i') }}</p>
-                                @if($r->artis)
-                                    <p class="text-[11px] text-indigo-600 mt-0.5">{{ $r->artis->Genre }} ({{ $r->artis->NegaraAsal }})</p>
-                                @endif
+                            <div class="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-center gap-3">
+                                <img src="{{ \App\Models\Artis::photoUrlByName($r->artis->NamaArtis ?? '') }}"
+                                     alt="{{ $r->artis->NamaArtis ?? 'Artis' }}"
+                                     class="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0 bg-white">
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-sm text-slate-900 truncate">{{ $r->artis->NamaArtis ?? 'Artis #' . $r->ArtisID }}</p>
+                                    <p class="text-xs text-slate-500">{{ $r->NamaPanggung }} • {{ \Carbon\Carbon::parse($r->JamMulai)->format('d M Y, H:i') }} - {{ \Carbon\Carbon::parse($r->JamSelesai)->format('H:i') }}</p>
+                                    @if($r->artis)
+                                        <p class="text-[11px] text-indigo-600 mt-0.5">{{ $r->artis->Genre }} ({{ $r->artis->NegaraAsal }})</p>
+                                    @endif
+                                </div>
                             </div>
                         @empty
                             <p class="text-xs text-slate-400">Belum ada jadwal rundown.</p>
@@ -135,6 +140,7 @@
             'artis' => $k->rundowns->map(fn ($r) => [
                 'nama' => $r->artis->NamaArtis ?? 'Artis',
                 'genre' => $r->artis->Genre ?? '-',
+                'foto' => \App\Models\Artis::photoUrlByName($r->artis->NamaArtis ?? ''),
                 'panggung' => $r->NamaPanggung,
                 'jam' => \Carbon\Carbon::parse($r->JamMulai)->format('d M Y, H:i') . ' - ' . \Carbon\Carbon::parse($r->JamSelesai)->format('H:i'),
             ])->values(),
@@ -251,9 +257,7 @@
 
         artisContainer.innerHTML = k.artis.map(a => `
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0 text-sm">
-                    ${a.nama.charAt(0).toUpperCase()}
-                </div>
+                <img src="${a.foto}" alt="${a.nama}" class="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0 bg-white">
                 <div class="min-w-0">
                     <p class="font-bold text-sm text-slate-900 truncate">${a.nama}</p>
                     <p class="text-[11px] text-indigo-600 font-semibold truncate">${a.genre}</p>
