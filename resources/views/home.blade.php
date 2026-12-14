@@ -78,7 +78,7 @@
                         <i class="bi bi-shield-check"></i>
                     </div>
                     <p class="font-display text-lg font-extrabold text-white">100%</p>
-                    <p class="text-xs text-blue-100">E-Tiket Resmi</p>
+                    <p class="text-xs text-blue-100">E-TiketResmi</p>
                 </div>
             </div>
         </div>
