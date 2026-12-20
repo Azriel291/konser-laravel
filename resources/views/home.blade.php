@@ -78,7 +78,7 @@
                         <i class="bi bi-shield-check"></i>
                     </div>
                     <p class="font-display text-lg font-extrabold text-white">100%</p>
-                    <p class="text-xs text-blue-100">E-TiketResmi</p>
+                    <p class="text-xs text-blue-100">E-Tiket Resmi</p>
                 </div>
             </div>
         </div>
@@ -174,11 +174,20 @@
             <h2 class="font-display font-bold text-lg text-[#0B1437]">Jadwal Rundown Artis</h2>
             <p class="text-xs text-slate-500">Data real-time dari SQL Server View <code>VW_JadwalRundownKonser</code></p>
         </div>
-        <div class="relative w-full sm:w-72">
-            <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input type="text" id="searchRundownInput" onkeyup="filterRundown()"
-                   placeholder="Cari artis, konser, genre, panggung..."
-                   class="w-full rounded-xl border border-slate-200 bg-[#F7F9FC] pl-8 pr-3 py-2 text-xs focus:ring-2 focus:ring-[#0064D2] focus:bg-white focus:outline-none">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select id="filterRundownKonser" onchange="filterRundown()"
+                    class="rounded-xl border border-slate-200 bg-[#F7F9FC] px-3 py-2 text-xs focus:ring-2 focus:ring-[#0064D2] focus:bg-white focus:outline-none">
+                <option value="">Semua Konser</option>
+                @foreach($rundowns->pluck('NamaKonser')->unique() as $nk)
+                    <option value="{{ strtolower($nk) }}">{{ $nk }}</option>
+                @endforeach
+            </select>
+            <div class="relative flex-1 sm:w-64">
+                <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="searchRundownInput" onkeyup="filterRundown()"
+                       placeholder="Cari artis, genre, panggung..."
+                       class="w-full rounded-xl border border-slate-200 bg-[#F7F9FC] pl-8 pr-3 py-2 text-xs focus:ring-2 focus:ring-[#0064D2] focus:bg-white focus:outline-none">
+            </div>
         </div>
     </div>
     <div class="overflow-x-auto">
@@ -194,7 +203,9 @@
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse($rundowns as $r)
-                    <tr class="rundown-row hover:bg-[#EEF5FF]/40 transition" data-search="{{ strtolower($r->NamaKonser . ' ' . $r->NamaArtis . ' ' . $r->Genre . ' ' . $r->NamaPanggung) }}">
+                    <tr class="rundown-row hover:bg-[#EEF5FF]/40 transition"
+                        data-konser="{{ strtolower($r->NamaKonser) }}"
+                        data-search="{{ strtolower($r->NamaKonser . ' ' . $r->NamaArtis . ' ' . $r->Genre . ' ' . $r->NamaPanggung) }}">
                         <td class="px-6 py-3.5 font-semibold text-[#0B1437]">{{ $r->NamaKonser }}</td>
                         <td class="px-6 py-3.5 font-bold text-[#0064D2]">
                             <div class="flex items-center gap-3">
@@ -204,7 +215,7 @@
                                 <span>{{ $r->NamaArtis }}</span>
                             </div>
                         </td>
-                        <td class="px-6 py-3.5 text-xs text-slate-600">
+                        <td class="px-6 py-3.5 text-xs text-slate-600 whitespace-nowrap">
                             <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">{{ $r->Genre }}</span>
                             <span class="text-slate-400 ml-1">{{ $r->NegaraAsal }}</span>
                         </td>

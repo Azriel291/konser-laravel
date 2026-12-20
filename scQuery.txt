@@ -149,7 +149,9 @@ CREATE TABLE KategoriTiket (
     NamaKategori NVARCHAR(50) NOT NULL,
     Harga DECIMAL(12,2) NOT NULL CHECK (Harga >= 0),
     Kuota INT NOT NULL CHECK (Kuota >= 0),
-    Terjual INT NOT NULL DEFAULT 0 CHECK (Terjual >= 0)
+    Terjual INT NOT NULL DEFAULT 0 CHECK (Terjual >= 0),
+    TanggalMulaiJual DATETIME2 NULL,
+    TanggalAkhirJual DATETIME2 NULL
 );
 CREATE TABLE Pemesanan (
     PemesananID INT IDENTITY(1,1) PRIMARY KEY,
@@ -580,4 +582,40 @@ SELECT
 FROM Konser k
 LEFT JOIN KategoriTiket kt ON k.KonserID = kt.KonserID
 GROUP BY k.KonserID, k.NamaKonser, k.LokasiVenue, k.TanggalKonser, k.KapasitasTotal, k.StatusKonser;
+GO
+
+CREATE OR ALTER TRIGGER TR_ValidasiCheckInTiket
+ON Tiket
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT UPDATE(StatusTiket)
+        RETURN;
+
+    IF EXISTS (
+        SELECT 1
+        FROM deleted d
+        JOIN inserted i ON d.TiketID = i.TiketID
+        WHERE d.StatusTiket = 'TERPAKAI' AND i.StatusTiket = 'TERPAKAI'
+    )
+    BEGIN
+        RAISERROR('Tiket sudah pernah digunakan (TERPAKAI) dan tidak dapat di-check-in ulang.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN Pemesanan p ON i.PemesananID = p.PemesananID
+        WHERE i.StatusTiket = 'TERPAKAI' AND p.StatusPembayaran <> 'LUNAS'
+    )
+    BEGIN
+        RAISERROR('Tiket belum LUNAS sehingga tidak dapat dilakukan check-in.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+END;
 GO

@@ -17,7 +17,7 @@ class CrewController extends Controller
     public function index()
     {
         $tikets = Tiket::with(['pemesanan.user', 'kategori.konser'])
-            ->orderByDesc('TiketID')
+            ->orderBy('TiketID')
             ->get();
 
         $lokasis = TitikLokasiVenue::with('konser')
@@ -26,7 +26,7 @@ class CrewController extends Controller
             ->get();
 
         $merchOrders = OrderMerchandise::with(['user', 'merchandise.konser'])
-            ->orderByDesc('OrderMerchID')
+            ->orderBy('OrderMerchID')
             ->get();
 
         return view('crew.index', compact('tikets', 'lokasis', 'merchOrders'));
@@ -71,5 +71,29 @@ class CrewController extends Controller
         return redirect()
             ->route('crew.index')
             ->with('success', 'Merchandise dengan Kode Pickup ' . $order->KodePickup . ' telah ditandai SUDAH_DIAMBIL.');
+    }
+
+    public function pickupMerchByCode(Request $request)
+    {
+        $data = $request->validate([
+            'KodePickup' => 'required|string|max:50',
+        ]);
+
+        $kode = trim($data['KodePickup']);
+        $order = OrderMerchandise::where('KodePickup', $kode)->first();
+
+        if (!$order) {
+            return redirect()->route('crew.index')->with('error', 'Kode Pickup "' . $kode . '" tidak ditemukan.');
+        }
+
+        if ($order->StatusPickup === 'SUDAH_DIAMBIL') {
+            return redirect()->route('crew.index')->with('error', 'Merchandise "' . $kode . '" sudah pernah diambil (SUDAH_DIAMBIL).');
+        }
+
+        $order->update(['StatusPickup' => 'SUDAH_DIAMBIL']);
+
+        return redirect()
+            ->route('crew.index')
+            ->with('success', 'Merchandise "' . $kode . '" (' . ($order->merchandise->NamaItem ?? 'Item') . ') berhasil diserahkan (SUDAH_DIAMBIL).');
     }
 }

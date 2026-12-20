@@ -25,6 +25,20 @@
         </a>
     @endforeach
 </div>
+<div class="mb-4 flex flex-wrap justify-end gap-2">
+    @if(in_array($activeEntity, ['rundown', 'kategori', 'merchandise', 'lokasi', 'pengumuman', 'voting'], true))
+        <select id="filterMasterKonser" onchange="filterMasterTable()"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
+            <option value="">Semua Konser</option>
+            @foreach($konsers as $k)
+                <option value="{{ strtolower($k->NamaKonser) }}">{{ $k->NamaKonser }}</option>
+            @endforeach
+        </select>
+    @endif
+    <input type="text" id="searchMasterInput" onkeyup="filterMasterTable()"
+           placeholder="Cari data di tabel ini..."
+           class="w-full sm:w-72 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
+</div>
 @if($activeEntity === 'users')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
@@ -57,7 +71,8 @@
                         <form action="{{ route('master.destroy', ['users', $u->UserID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus user ini?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
-                        </form>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 @endforeach
@@ -74,9 +89,10 @@
             @csrf
             <input name="NamaKonser" required placeholder="Nama Konser" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <input name="LokasiVenue" required placeholder="Lokasi Venue" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <input name="TanggalKonser" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Pelaksanaan Konser</label><input name="TanggalKonser" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
             <input name="KapasitasTotal" type="number" min="1" required placeholder="Kapasitas Total" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <select name="StatusKonser" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="DRAFT">DRAFT (Hanya Admin)</option>
                 <option value="UPCOMING">UPCOMING</option>
                 <option value="ONGOING">ONGOING</option>
                 <option value="COMPLETED">COMPLETED</option>
@@ -98,7 +114,9 @@
                     <td class="px-4 py-3">{{ number_format($k->KapasitasTotal) }}</td>
                     <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs bg-indigo-50 text-indigo-700 font-semibold">{{ $k->StatusKonser }}</span></td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['konser', $k->KonserID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus konser ini?')">
+                        <div class="inline-flex items-center gap-3">
+                            <button type="button" onclick='openEditKonserModal(@json($k))' class="text-xs text-indigo-600 hover:underline font-semibold">Edit</button>
+                            <form action="{{ route('master.destroy', ['konser', $k->KonserID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus konser ini?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -169,8 +187,8 @@
             </select>
             <input name="NamaPanggung" required placeholder="Nama Panggung" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <div class="grid grid-cols-2 gap-2">
-                <input name="JamMulai" type="time" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <input name="JamSelesai" type="time" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jam Mulai</label><input name="JamMulai" type="time" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jam Selesai</label><input name="JamSelesai" type="time" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
             </div>
             <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-semibold">Simpan Rundown</button>
         </form>
@@ -216,6 +234,8 @@
             <input name="NamaKategori" required placeholder="Nama Kategori (VIP, Festival...)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <input name="Harga" type="number" min="0" required placeholder="Harga (Rp)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <input name="Kuota" type="number" min="1" required placeholder="Kuota" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Mulai Jual (Opsional)</label><input name="TanggalMulaiJual" type="datetime-local" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Terakhir Beli (Opsional)</label><input name="TanggalAkhirJual" type="datetime-local" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
             <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-semibold">Simpan Kategori</button>
         </form>
     </div>
@@ -232,7 +252,9 @@
                     <td class="px-4 py-3">Rp {{ number_format((float)$kat->Harga, 0, ',', '.') }}</td>
                     <td class="px-4 py-3">{{ $kat->Terjual }} / {{ $kat->Kuota }}</td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['kategori', $kat->KategoriID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus kategori?')">
+                        <div class="inline-flex items-center gap-3">
+                            <button type="button" onclick='openEditKategoriModal(@json($kat))' class="text-xs text-indigo-600 hover:underline font-semibold">Edit</button>
+                            <form action="{{ route('master.destroy', ['kategori', $kat->KategoriID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus kategori?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -340,9 +362,6 @@
             </select>
             <input name="Judul" required placeholder="Judul Pengumuman" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <textarea name="IsiPengumuman" rows="3" required placeholder="Isi pengumuman..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
-            <select name="CreatedBy" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-                @foreach($users as $u)<option value="{{ $u->UserID }}">{{ $u->NamaLengkap }} ({{ $u->RoleUser }})</option>@endforeach
-            </select>
             <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-semibold">Publikasikan</button>
         </form>
     </div>
@@ -357,7 +376,9 @@
                     <td class="px-4 py-3 text-xs">{{ $p->konser->NamaKonser ?? '-' }}</td>
                     <td class="px-4 py-3"><div class="font-semibold">{{ $p->Judul }}</div><div class="text-xs text-slate-500">{{ $p->IsiPengumuman }}</div></td>
                     <td class="px-4 py-3 text-right">
-                        <form action="{{ route('master.destroy', ['pengumuman', $p->PengumumanID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus pengumuman?')">
+                        <div class="inline-flex items-center gap-3">
+                            <button type="button" onclick='openEditPengumumanModal(@json($p))' class="text-xs text-indigo-600 hover:underline font-semibold">Edit</button>
+                            <form action="{{ route('master.destroy', ['pengumuman', $p->PengumumanID]) }}" method="POST" onsubmit="return openDeleteModal(event, this, 'Hapus pengumuman?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
                         </form>
@@ -380,7 +401,7 @@
             </select>
             <input name="JudulPolling" required placeholder="Judul Polling" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <input name="OpsiPilihan" required placeholder="Opsi pisahkan koma (Lagu A, Lagu B, Lagu C)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <input name="BatasWaktu" type="datetime-local" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Batas Waktu Voting</label><input name="BatasWaktu" type="datetime-local" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
             <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-semibold">Simpan Voting</button>
         </form>
     </div>
@@ -408,4 +429,127 @@
     </div>
 </div>
 @endif
+
+<div id="editKonserModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-900">Edit Konser</h3>
+            <button type="button" onclick="closeEditModal('editKonserModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+        </div>
+        <form id="editKonserForm" method="POST" class="space-y-3">
+            @csrf @method('PUT')
+            <input id="ekNama" name="NamaKonser" required placeholder="Nama Konser" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input id="ekLokasi" name="LokasiVenue" required placeholder="Lokasi Venue" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Pelaksanaan Konser</label>
+                <input id="ekTanggal" name="TanggalKonser" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <input id="ekKapasitas" name="KapasitasTotal" type="number" min="1" required placeholder="Kapasitas Total" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <select id="ekStatus" name="StatusKonser" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="DRAFT">DRAFT (Hanya Admin)</option>
+                <option value="UPCOMING">UPCOMING</option>
+                <option value="ONGOING">ONGOING</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="CANCELLED">CANCELLED</option>
+            </select>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditModal('editKonserModal')" class="px-4 py-2 rounded-lg border text-xs font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="editKategoriModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-900">Edit Kategori Tiket</h3>
+            <button type="button" onclick="closeEditModal('editKategoriModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+        </div>
+        <form id="editKategoriForm" method="POST" class="space-y-3">
+            @csrf @method('PUT')
+            <select id="ekatKonser" name="KonserID" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                @foreach($konsers as $k)<option value="{{ $k->KonserID }}">{{ $k->NamaKonser }}</option>@endforeach
+            </select>
+            <input id="ekatNama" name="NamaKategori" required placeholder="Nama Kategori" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input id="ekatHarga" name="Harga" type="number" min="0" required placeholder="Harga (Rp)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input id="ekatKuota" name="Kuota" type="number" min="1" required placeholder="Kuota" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditModal('editKategoriModal')" class="px-4 py-2 rounded-lg border text-xs font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function filterMasterTable() {
+        const q = document.getElementById('searchMasterInput').value.toLowerCase().trim();
+        const kEl = document.getElementById('filterMasterKonser');
+        const k = kEl ? kEl.value.toLowerCase().trim() : '';
+        document.querySelectorAll('table tbody tr').forEach(tr => {
+            const txt = tr.textContent.toLowerCase();
+            tr.style.display = (txt.includes(q) && (!k || txt.includes(k))) ? '' : 'none';
+        });
+    }
+
+    function openEditKonserModal(k) {
+        document.getElementById('editKonserForm').action = '/master/konser/' + k.KonserID;
+        document.getElementById('ekNama').value = k.NamaKonser || '';
+        document.getElementById('ekLokasi').value = k.LokasiVenue || '';
+        document.getElementById('ekTanggal').value = (k.TanggalKonser || '').substring(0, 10);
+        document.getElementById('ekKapasitas').value = k.KapasitasTotal || '';
+        document.getElementById('ekStatus').value = k.StatusKonser || 'UPCOMING';
+        const m = document.getElementById('editKonserModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function openEditKategoriModal(kat) {
+        document.getElementById('editKategoriForm').action = '/master/kategori/' + kat.KategoriID;
+        document.getElementById('ekatKonser').value = kat.KonserID;
+        document.getElementById('ekatNama').value = kat.NamaKategori || '';
+        document.getElementById('ekatHarga').value = Math.round(kat.Harga || 0);
+        document.getElementById('ekatKuota').value = kat.Kuota || 1;
+        const m = document.getElementById('editKategoriModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeEditModal(id) {
+        const m = document.getElementById(id);
+        m.classList.add('hidden'); m.classList.remove('flex');
+    }
+</script>
+
+<div id="editPengumumanModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-900">Edit Pengumuman Venue</h3>
+            <button type="button" onclick="closeEditModal('editPengumumanModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+        </div>
+        <form id="editPengumumanForm" method="POST" class="space-y-3">
+            @csrf @method('PUT')
+            <select id="epKonser" name="KonserID" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                @foreach($konsers as $k)<option value="{{ $k->KonserID }}">{{ $k->NamaKonser }}</option>@endforeach
+            </select>
+            <input id="epJudul" name="Judul" required placeholder="Judul Pengumuman" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <textarea id="epIsi" name="IsiPengumuman" rows="3" required placeholder="Isi pengumuman..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+            <input type="hidden" id="epCreatedBy" name="CreatedBy">
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditModal('editPengumumanModal')" class="px-4 py-2 rounded-lg border text-xs font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    function openEditPengumumanModal(p) {
+        document.getElementById('editPengumumanForm').action = '/master/pengumuman/' + p.PengumumanID;
+        document.getElementById('epKonser').value = p.KonserID;
+        document.getElementById('epJudul').value = p.Judul || '';
+        document.getElementById('epIsi').value = p.IsiPengumuman || '';
+        document.getElementById('epCreatedBy').value = p.CreatedBy || {{ session('auth_user')['UserID'] ?? 1 }};
+        const m = document.getElementById('editPengumumanModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+    }
+</script>
 @endsection

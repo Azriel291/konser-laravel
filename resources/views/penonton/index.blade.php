@@ -87,7 +87,7 @@
                                     default => 'bg-emerald-100 text-emerald-800',
                                 };
                             @endphp
-                            <div class="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 min-h-[76px]">
                                 <div>
                                     <p class="font-semibold text-sm text-slate-900">{{ $loc->NamaTitik }}</p>
                                     <p class="text-xs text-slate-500">{{ $loc->KategoriLokasi }} • {{ $loc->KoordinatPeta }}</p>
@@ -161,8 +161,9 @@
                 <select id="konserSelect" onchange="onKonserChange(this.value)"
                         class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
                     @foreach($konsers as $k)
-                        <option value="{{ $k->KonserID }}" {{ (int)$initialKonserId === (int)$k->KonserID ? 'selected' : '' }}>
-                            {{ $k->NamaKonser }} ({{ $k->TanggalKonser }})
+                        @php $isClosed = in_array(strtoupper((string)$k->StatusKonser), ['COMPLETED', 'CANCELLED'], true); @endphp
+                        <option value="{{ $k->KonserID }}" {{ (int)$initialKonserId === (int)$k->KonserID ? 'selected' : '' }} {{ $isClosed ? 'disabled' : '' }}>
+                            {{ $k->NamaKonser }} ({{ $k->TanggalKonser }}){{ $isClosed ? ' - ' . $k->StatusKonser . ' (Ditutup)' : '' }}
                         </option>
                     @endforeach
                 </select>
@@ -305,27 +306,88 @@
                         default => 'bg-amber-100 text-amber-800',
                     };
                     $tktBadge = $t->StatusTiket === 'TERPAKAI' ? 'bg-slate-200 text-slate-700' : 'bg-indigo-100 text-indigo-800';
+                    $tiketQrPayload = [
+                        'type' => 'E-TICKET KONSER',
+                        'kode' => $t->KodeTiket,
+                        'title' => $t->kategori->konser->NamaKonser ?? '-',
+                        'subtitle' => $t->kategori->NamaKategori ?? '-',
+                        'meta' => ($t->pemesanan->StatusPembayaran ?? '-') . ' • ' . $t->StatusTiket,
+                    ];
                 @endphp
                 <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
-                    <div>
-                        <p class="text-xs text-indigo-600 font-semibold">{{ $t->kategori->konser->NamaKonser ?? '-' }}</p>
-                        <p class="font-bold text-slate-900">{{ $t->kategori->NamaKategori ?? '-' }} <span class="text-xs font-normal text-slate-500">(Order #{{ $t->PemesananID }})</span></p>
-                        <div class="flex flex-wrap items-center gap-2 mt-1.5">
-                            <span class="font-mono text-xs bg-slate-100 border border-slate-200 px-2.5 py-1 rounded text-slate-800">{{ $t->KodeTiket }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $payBadge }}">{{ $t->pemesanan->StatusPembayaran ?? '-' }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $tktBadge }}">{{ $t->StatusTiket }}</span>
+                    <div class="flex items-center gap-3.5">
+                        <div class="qr-code-box p-1.5 bg-white border border-slate-200 rounded-lg shrink-0" data-kode="{{ $t->KodeTiket }}"></div>
+                        <div>
+                            <p class="text-xs text-indigo-600 font-semibold">{{ $t->kategori->konser->NamaKonser ?? '-' }}</p>
+                            <p class="font-bold text-slate-900">{{ $t->kategori->NamaKategori ?? '-' }} <span class="text-xs font-normal text-slate-500">(Order #{{ $t->PemesananID }})</span></p>
+                            <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                                <span class="font-mono text-xs bg-slate-100 border border-slate-200 px-2.5 py-1 rounded text-slate-800">{{ $t->KodeTiket }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $payBadge }}">{{ $t->pemesanan->StatusPembayaran ?? '-' }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $tktBadge }}">{{ $t->StatusTiket }}</span>
+                            </div>
                         </div>
                     </div>
-                    <button type="button" onclick="copyText('{{ $t->KodeTiket }}')"
-                            class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg whitespace-nowrap">
-                        Salin Kode
-                    </button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button"
+                                onclick='openQrTicketModal(@json($tiketQrPayload))'
+                                class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap">
+                            Lihat QR
+                        </button>
+                        <button type="button" onclick="copyText('{{ $t->KodeTiket }}')"
+                                class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg whitespace-nowrap">
+                            Salin
+                        </button>
+                    </div>
                 </div>
-            @empty
-                <div class="p-8 text-center text-sm text-slate-500">Anda belum memiliki tiket.</div>
-            @endforelse
+    @empty
+        <div class="p-8 text-center text-sm text-slate-500">Anda belum memiliki tiket.</div>
+    @endforelse
         </div>
     </div>
+<div id="qrTicketModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full overflow-hidden text-center">
+        <div class="bg-gradient-to-r from-[#0064D2] to-[#0B1437] text-white px-6 py-4 flex items-center justify-between">
+            <span id="qrModalType" class="text-xs font-bold tracking-wider uppercase text-[#FEDC00]">E-TICKET</span>
+            <button type="button" onclick="closeQrTicketModal()" class="text-white/80 hover:text-white font-bold">✕</button>
+        </div>
+        <div class="p-6">
+            <h3 id="qrModalTitle" class="font-bold text-lg text-slate-900"></h3>
+            <p id="qrModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+            <div id="qrModalBigBox" class="my-5 flex justify-center p-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300"></div>
+            <p id="qrModalKode" class="font-mono text-sm font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg inline-block"></p>
+            <p id="qrModalMeta" class="text-xs font-semibold text-slate-600 mt-3"></p>
+        </div>
+    </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.qr-code-box').forEach(el => {
+            const kode = el.getAttribute('data-kode');
+            if (kode) {
+                new QRCode(el, { text: kode, width: 56, height: 56, correctLevel: QRCode.CorrectLevel.M });
+            }
+        });
+    });
+
+    function openQrTicketModal(data) {
+        document.getElementById('qrModalType').textContent = data.type;
+        document.getElementById('qrModalTitle').textContent = data.title;
+        document.getElementById('qrModalSubtitle').textContent = data.subtitle;
+        document.getElementById('qrModalKode').textContent = data.kode;
+        document.getElementById('qrModalMeta').textContent = data.meta;
+        const box = document.getElementById('qrModalBigBox');
+        box.innerHTML = '';
+        new QRCode(box, { text: data.kode, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.H });
+        const m = document.getElementById('qrTicketModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeQrTicketModal() {
+        const m = document.getElementById('qrTicketModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+    }
+</script>
 
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-100">
@@ -334,19 +396,38 @@
         </div>
         <div class="divide-y divide-slate-100">
             @forelse($myMerchOrders as $ord)
+                @php
+                    $merchQrPayload = [
+                        'type' => 'PICKUP MERCHANDISE',
+                        'kode' => $ord->KodePickup,
+                        'title' => $ord->merchandise->NamaItem ?? 'Merchandise',
+                        'subtitle' => 'Jumlah: ' . $ord->Jumlah . ' • Rp ' . number_format((float)$ord->TotalHarga, 0, ',', '.'),
+                        'meta' => $ord->StatusPickup,
+                    ];
+                @endphp
                 <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
-                    <div>
-                        <p class="font-bold text-slate-900">{{ $ord->merchandise->NamaItem ?? 'Merch #' . $ord->MerchID }} <span class="text-xs font-normal text-slate-500">x{{ $ord->Jumlah }}</span></p>
-                        <p class="text-xs text-slate-500">Total: <strong>Rp {{ number_format((float)$ord->TotalHarga, 0, ',', '.') }}</strong> • {{ $ord->MetodeBayar }}</p>
-                        <div class="flex flex-wrap items-center gap-2 mt-1.5">
-                            <span class="font-mono text-xs bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded text-indigo-900">{{ $ord->KodePickup }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">{{ $ord->StatusPickup }}</span>
+                    <div class="flex items-center gap-3.5">
+                        <div class="qr-code-box p-1.5 bg-white border border-slate-200 rounded-lg shrink-0" data-kode="{{ $ord->KodePickup }}"></div>
+                        <div>
+                            <p class="font-bold text-slate-900">{{ $ord->merchandise->NamaItem ?? 'Merch #' . $ord->MerchID }} <span class="text-xs font-normal text-slate-500">x{{ $ord->Jumlah }}</span></p>
+                            <p class="text-xs text-slate-500">Total: <strong>Rp {{ number_format((float)$ord->TotalHarga, 0, ',', '.') }}</strong> • {{ $ord->MetodeBayar }}</p>
+                            <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                                <span class="font-mono text-xs bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded text-indigo-900">{{ $ord->KodePickup }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">{{ $ord->StatusPickup }}</span>
+                            </div>
                         </div>
                     </div>
-                    <button type="button" onclick="copyText('{{ $ord->KodePickup }}')"
-                            class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg whitespace-nowrap">
-                        Salin Pickup
-                    </button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button"
+                                onclick='openQrTicketModal(@json($merchQrPayload))'
+                                class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap">
+                            Lihat QR
+                        </button>
+                        <button type="button" onclick="copyText('{{ $ord->KodePickup }}')"
+                                class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg whitespace-nowrap">
+                            Salin
+                        </button>
+                    </div>
                 </div>
             @empty
                 <div class="p-8 text-center text-sm text-slate-500">Anda belum memiliki pesanan merchandise.</div>
@@ -500,34 +581,63 @@
     @forelse($votings as $v)
         @php
             $userVote = $v->suara->firstWhere('UserID', $selectedUserId);
+            $isClosed = now()->gt(\Carbon\Carbon::parse($v->BatasWaktu));
+            $totalVotes = $v->suara->count();
+            $counts = $v->suara->groupBy('PilihanOpsi')->map->count();
         @endphp
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-            <p class="text-xs font-semibold text-indigo-600">{{ $v->konser->NamaKonser ?? '-' }}</p>
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold text-indigo-600">{{ $v->konser->NamaKonser ?? '-' }}</p>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $isClosed ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-700' }}">
+                    {{ $isClosed ? 'DITUTUP' : 'AKTIF' }}
+                </span>
+            </div>
             <h2 class="text-lg font-bold text-slate-900 mt-0.5">{{ $v->JudulPolling }}</h2>
-            <p class="text-xs text-slate-500 mb-4">Batas Waktu: {{ \Carbon\Carbon::parse($v->BatasWaktu)->format('d M Y, H:i') }} • Total Suara: {{ $v->suara->count() }}</p>
+            <p class="text-xs text-slate-500 mb-4">Batas Waktu: {{ \Carbon\Carbon::parse($v->BatasWaktu)->format('d M Y, H:i') }} • Total Suara: {{ $totalVotes }}</p>
 
-            @if($userVote)
-                <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 mb-4">
-                    User ini sudah memberikan suara untuk: <strong>{{ $userVote->PilihanOpsi }}</strong>
-                </div>
-            @endif
-
-            <form action="{{ route('penonton.voting') }}" method="POST" class="space-y-3">
-                @csrf
-                <input type="hidden" name="VotingID" value="{{ $v->VotingID }}">
-                <input type="hidden" name="UserID" value="{{ $selectedUserId }}">
-                <div class="space-y-2">
+            @if($isClosed)
+                <div class="space-y-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Hasil Akhir Fan Voting</p>
                     @foreach($v->parsed_options as $opt)
-                        <label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
-                            <input type="radio" name="PilihanOpsi" value="{{ $opt }}" required class="text-indigo-600 focus:ring-indigo-500">
-                            <span class="text-sm font-medium text-slate-800">{{ $opt }}</span>
-                        </label>
+                        @php
+                            $c = (int) ($counts[$opt] ?? 0);
+                            $pct = $totalVotes > 0 ? round(($c / $totalVotes) * 100, 1) : 0;
+                        @endphp
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-slate-800">{{ $opt }}</span>
+                                <span class="text-slate-600">{{ $c }} suara ({{ $pct }}%)</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2">
+                                <div class="bg-indigo-600 h-2 rounded-full" style="width: {{ $pct }}%"></div>
+                            </div>
+                        </div>
                     @endforeach
                 </div>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg text-sm shadow">
-                    Kirim Suara (SP_SubmitVoting)
-                </button>
-            </form>
+            @else
+                @if($userVote)
+                    <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 mb-4">
+                        User ini sudah memberikan suara untuk: <strong>{{ $userVote->PilihanOpsi }}</strong>
+                    </div>
+                @endif
+
+                <form action="{{ route('penonton.voting') }}" method="POST" class="space-y-3">
+                    @csrf
+                    <input type="hidden" name="VotingID" value="{{ $v->VotingID }}">
+                    <input type="hidden" name="UserID" value="{{ $selectedUserId }}">
+                    <div class="space-y-2">
+                        @foreach($v->parsed_options as $opt)
+                            <label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                                <input type="radio" name="PilihanOpsi" value="{{ $opt }}" required class="text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-sm font-medium text-slate-800">{{ $opt }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg text-sm shadow">
+                        Kirim Suara (SP_SubmitVoting)
+                    </button>
+                </form>
+            @endif
         </div>
     @empty
         <div class="col-span-2 bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-500">Belum ada sesi Fan Voting.</div>

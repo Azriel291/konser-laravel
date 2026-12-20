@@ -26,6 +26,7 @@ Route::middleware('role:CREW,ADMIN')->prefix('crew')->name('crew.')->group(funct
     Route::post('/checkin', [CrewController::class, 'checkInTiket'])->name('checkin');
     Route::post('/lokasi/{id}/kepadatan', [CrewController::class, 'updateKepadatan'])->name('lokasi.kepadatan');
     Route::post('/merch/{id}/pickup', [CrewController::class, 'pickupMerch'])->name('merch.pickup');
+    Route::post('/merch/pickup-by-code', [CrewController::class, 'pickupMerchByCode'])->name('merch.pickup-code');
 });
 Route::middleware('role:ADMIN')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

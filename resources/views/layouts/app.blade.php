@@ -76,8 +76,14 @@
                     </div>
                 </a>
 
-                {{-- Navigation Links --}}
-                <div class="flex flex-wrap items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-semibold">
+                {{-- Mobile Hamburger Button --}}
+                <button type="button" onclick="document.getElementById('mobileMenu').classList.toggle('hidden')"
+                        class="md:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100">
+                    <i class="bi bi-list text-xl"></i>
+                </button>
+
+                {{-- Navigation Links (Desktop) --}}
+                <div class="hidden md:flex items-center gap-1.5 text-sm font-semibold">
                     <a href="{{ route('home') }}"
                        class="px-3.5 py-2 rounded-full transition {{ request()->routeIs('home') ? 'bg-[#EEF5FF] text-[#0064D2]' : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B1437]' }}">
                         <i class="bi bi-house-door mr-1"></i>Beranda
@@ -132,6 +138,40 @@
                     @endif
                 </div>
             </div>
+        </div>
+
+        {{-- Mobile Dropdown Menu --}}
+        <div id="mobileMenu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2 text-sm font-semibold">
+            <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('home') ? 'bg-[#EEF5FF] text-[#0064D2]' : 'text-slate-700 hover:bg-slate-100' }}">
+                <i class="bi bi-house-door mr-1.5"></i>Beranda
+            </a>
+            <a href="{{ route('konser.library') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('konser.library') ? 'bg-[#EEF5FF] text-[#0064D2]' : 'text-slate-700 hover:bg-slate-100' }}">
+                <i class="bi bi-music-note-list mr-1.5"></i>Konser
+            </a>
+            @if(in_array($role, ['PENONTON', 'ADMIN'], true))
+                <a href="{{ route('penonton.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('penonton.*') ? 'bg-[#EEF5FF] text-[#0064D2]' : 'text-slate-700 hover:bg-slate-100' }}">
+                    <i class="bi bi-ticket-detailed mr-1.5"></i>Portal Penonton
+                </a>
+            @endif
+            @if(in_array($role, ['CREW', 'ADMIN'], true))
+                <a href="{{ $role === 'ADMIN' ? route('dashboard') : route('crew.index') }}" class="block px-3 py-2 rounded-lg bg-slate-900 text-white">
+                    <i class="bi bi-speedometer2 mr-1.5"></i>{{ $role === 'ADMIN' ? 'Admin Panel' : 'Crew Gate' }}
+                </a>
+            @endif
+            @if($auth)
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                    <span class="text-xs text-slate-600">{{ $auth['NamaLengkap'] }} (<strong>{{ $role }}</strong>)</span>
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Logout</button>
+                    </form>
+                </div>
+            @else
+                <div class="pt-2 border-t border-slate-100 flex gap-2">
+                    <a href="{{ route('login') }}" class="flex-1 text-center py-2 rounded-lg bg-[#0064D2] text-white text-xs font-bold">Masuk</a>
+                    <a href="{{ route('register') }}" class="flex-1 text-center py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-bold">Daftar</a>
+                </div>
+            @endif
         </div>
     </nav>
 

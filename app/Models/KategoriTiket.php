@@ -16,6 +16,8 @@ class KategoriTiket extends Model
         'Harga',
         'Kuota',
         'Terjual',
+        'TanggalMulaiJual',
+        'TanggalAkhirJual',
     ];
 
     public function konser()

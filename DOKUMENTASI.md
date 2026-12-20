@@ -35,7 +35,7 @@ Dokumentasi ini merangkum arsitektur database **Microsoft SQL Server (`DB_Konser
 4. **`Rundown`**
    - Kolom: `RundownID` (PK), `KonserID` (FK), `ArtisID` (FK), `NamaPanggung`, `JamMulai`, `JamSelesai`
 5. **`KategoriTiket`**
-   - Kolom: `KategoriID` (PK), `KonserID` (FK), `NamaKategori`, `Harga`, `Kuota`, `Terjual`
+   - Kolom: `KategoriID` (PK), `KonserID` (FK), `NamaKategori`, `Harga`, `Kuota`, `Terjual`, `TanggalMulaiJual`, `TanggalAkhirJual`
 6. **`Pemesanan`**
    - Kolom: `PemesananID` (PK), `UserID` (FK), `TanggalPesan`, `TotalBayar`, `MetodeBayar`, `TanggalBayar`, `StatusPembayaran` (`PENDING`, `LUNAS`, `DITOLAK`), `VerifiedBy` (FK)
 7. **`Tiket`**
@@ -76,6 +76,8 @@ Seluruh transaksi utama pada aplikasi Laravel memanggil Stored Procedure di SQL 
 
 1. **`TR_ValidasiKapasitasKonser`** (`ON KategoriTiket AFTER INSERT, UPDATE`)
    - Memvalidasi agar total `Kuota` seluruh kategori tiket pada suatu konser tidak melebihi `Konser.KapasitasTotal` (mencegah *over-capacity*). Jika melebihi kapasitas, transaksi otomatis di-`ROLLBACK` dengan pesan `RAISERROR`.
+2. **`TR_ValidasiCheckInTiket`** (`ON Tiket AFTER UPDATE`)
+   - Mencegah tiket yang sudah berstatus `TERPAKAI` di-check-in ulang, serta menolak check-in jika `Pemesanan.StatusPembayaran` belum `LUNAS`.
 
 ---
 

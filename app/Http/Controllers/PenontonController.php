@@ -27,7 +27,7 @@ class PenontonController extends Controller
             'kategoriTiket',
             'titikLokasi',
             'pengumuman.creator',
-        ])->orderBy('TanggalKonser')->get();
+        ])->whereNotIn('StatusKonser', ['DRAFT', 'PLANNED'])->orderBy('TanggalKonser')->get();
 
         $kategoriList = KategoriTiket::with('konser')->orderBy('KonserID')->orderBy('Harga')->get();
         $selectedKonserId = (int) request()->query('konser_id', 0);

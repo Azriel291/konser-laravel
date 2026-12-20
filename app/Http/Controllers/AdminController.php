@@ -22,11 +22,11 @@ class AdminController extends Controller
         }
 
         $pemesanans = Pemesanan::with(['user', 'verifier', 'tikets.kategori.konser'])
-            ->orderByDesc('PemesananID')
+            ->orderBy('PemesananID')
             ->get();
 
         $tikets = Tiket::with(['pemesanan.user', 'kategori.konser'])
-            ->orderByDesc('TiketID')
+            ->orderBy('TiketID')
             ->get();
 
         return view('admin.index', compact('admins', 'pemesanans', 'tikets'));
@@ -34,15 +34,15 @@ class AdminController extends Controller
 
     public function verifikasiPembayaran(Request $request)
     {
+        $adminId = (int) (session('auth_user')['UserID'] ?? 0);
         $data = $request->validate([
             'PemesananID' => 'required|integer',
-            'AdminID' => 'required|integer',
             'StatusBaru' => 'required|in:LUNAS,DITOLAK',
         ]);
 
         $res = $this->sp->execute(
             'EXEC dbo.SP_VerifikasiPembayaran @PemesananID = ?, @AdminID = ?, @StatusBaru = ?',
-            [(int) $data['PemesananID'], (int) $data['AdminID'], $data['StatusBaru']]
+            [(int) $data['PemesananID'], $adminId, $data['StatusBaru']]
         );
 
         return redirect()

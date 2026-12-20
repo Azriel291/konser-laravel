@@ -21,15 +21,15 @@ class MasterCrudController extends Controller
 
         $data = [
             'activeEntity' => $activeEntity,
-            'users' => UserAccount::orderByDesc('UserID')->get(),
-            'konsers' => Konser::orderByDesc('KonserID')->get(),
-            'artiss' => Artis::orderByDesc('ArtisID')->get(),
-            'rundowns' => Rundown::with(['konser', 'artis'])->orderByDesc('RundownID')->get(),
-            'kategoris' => KategoriTiket::with('konser')->orderByDesc('KategoriID')->get(),
-            'merchs' => Merchandise::with('konser')->orderByDesc('MerchID')->get(),
-            'lokasis' => TitikLokasiVenue::with('konser')->orderByDesc('LokasiID')->get(),
-            'pengumumans' => PengumumanVenue::with(['konser', 'creator'])->orderByDesc('PengumumanID')->get(),
-            'votings' => FanVoting::with('konser')->orderByDesc('VotingID')->get(),
+            'users' => UserAccount::orderBy('UserID')->get(),
+            'konsers' => Konser::orderBy('KonserID')->get(),
+            'artiss' => Artis::orderBy('ArtisID')->get(),
+            'rundowns' => Rundown::with(['konser', 'artis'])->orderBy('RundownID')->get(),
+            'kategoris' => KategoriTiket::with('konser')->orderBy('KategoriID')->get(),
+            'merchs' => Merchandise::with('konser')->orderBy('MerchID')->get(),
+            'lokasis' => TitikLokasiVenue::with('konser')->orderBy('LokasiID')->get(),
+            'pengumumans' => PengumumanVenue::with(['konser', 'creator'])->orderBy('PengumumanID')->get(),
+            'votings' => FanVoting::with('konser')->orderBy('VotingID')->get(),
         ];
 
         return view('master.index', $data);
@@ -69,6 +69,8 @@ class MasterCrudController extends Controller
                     'NamaKategori' => 'required|string|max:100',
                     'Harga' => 'required|numeric|min:0',
                     'Kuota' => 'required|integer|min:1',
+                    'TanggalMulaiJual' => 'nullable|date',
+                    'TanggalAkhirJual' => 'nullable|date',
                 ]), ['Terjual' => 0])),
                 'merchandise' => Merchandise::create(array_merge($request->validate([
                     'KonserID' => 'required|integer',
@@ -83,12 +85,11 @@ class MasterCrudController extends Controller
                     'KoordinatPeta' => 'nullable|string|max:100',
                     'StatusKepadatan' => 'required|string|max:30',
                 ])),
-                'pengumuman' => PengumumanVenue::create($request->validate([
+                'pengumuman' => PengumumanVenue::create(array_merge($request->validate([
                     'KonserID' => 'required|integer',
                     'Judul' => 'required|string|max:150',
                     'IsiPengumuman' => 'required|string',
-                    'CreatedBy' => 'required|integer',
-                ])),
+                ]), ['CreatedBy' => (int) (session('auth_user')['UserID'] ?? 1)])),
                 'voting' => FanVoting::create($request->validate([
                     'KonserID' => 'required|integer',
                     'JudulPolling' => 'required|string|max:150',

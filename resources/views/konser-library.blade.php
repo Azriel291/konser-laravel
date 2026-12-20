@@ -88,10 +88,19 @@
 <script>
     function filterKonserLibrary() {
         const q = document.getElementById('searchKonserInput').value.toLowerCase().trim();
-        document.querySelectorAll('.konser-card').forEach(card => {
+        const sortBy = document.getElementById('sortKonserSelect').value;
+        const grid = document.getElementById('konserLibraryGrid');
+        const cards = Array.from(grid.querySelectorAll('.konser-card'));
+
+        cards.forEach(card => {
             const text = card.getAttribute('data-search') || '';
             card.style.display = text.includes(q) ? '' : 'none';
         });
+
+        if (sortBy !== 'default') {
+            cards.sort((a, b) => (a.dataset[sortBy] || '').localeCompare(b.dataset[sortBy] || ''));
+            cards.forEach(c => grid.appendChild(c));
+        }
     }
 </script>
 @endsection
