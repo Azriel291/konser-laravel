@@ -57,13 +57,43 @@ class MasterCrudController extends Controller
                     'Genre' => 'nullable|string|max:50',
                     'NegaraAsal' => 'nullable|string|max:50',
                 ])),
-                'rundown' => Rundown::create($request->validate([
-                    'KonserID' => 'required|integer',
-                    'ArtisID' => 'required|integer',
-                    'NamaPanggung' => 'required|string|max:100',
-                    'JamMulai' => 'required',
-                    'JamSelesai' => 'required',
-                ])),
+                'rundown' => (function () use ($request) {
+                    $v = $request->validate([
+                        'KonserID' => 'required|integer',
+                        'ArtisID' => 'required|integer',
+                        'NamaPanggung' => 'required|string|max:100',
+                        'JamMulai' => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+                        'JamSelesai' => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+                    ]);
+                    if ($v['JamSelesai'] <= $v['JamMulai']) {
+                        throw new \RuntimeException('Jam Selesai harus lebih besar dari Jam Mulai.');
+                    }
+                    $konser = Konser::findOrFail($v['KonserID']);
+                    $tgl = substr((string) $konser->TanggalKonser, 0, 10);
+                    $mulai = $tgl . ' ' . $v['JamMulai'] . ':00';
+                    $selesai = $tgl . ' ' . $v['JamSelesai'] . ':00';
+
+                    $bentrok = Rundown::where('KonserID', $v['KonserID'])
+                        ->where(function ($q) use ($v, $mulai, $selesai) {
+                            $q->where('ArtisID', $v['ArtisID'])
+                              ->orWhere(function ($q2) use ($v, $mulai, $selesai) {
+                                  $q2->where('NamaPanggung', $v['NamaPanggung'])
+                                     ->where('JamMulai', '<', $selesai)
+                                     ->where('JamSelesai', '>', $mulai);
+                              });
+                        })->exists();
+                    if ($bentrok) {
+                        throw new \RuntimeException('Artis sudah terjadwal di konser ini atau jadwal panggung bentrok.');
+                    }
+
+                    return Rundown::create([
+                        'KonserID' => $v['KonserID'],
+                        'ArtisID' => $v['ArtisID'],
+                        'NamaPanggung' => $v['NamaPanggung'],
+                        'JamMulai' => $mulai,
+                        'JamSelesai' => $selesai,
+                    ]);
+                })(),
                 'kategori' => KategoriTiket::create(array_merge($request->validate([
                     'KonserID' => 'required|integer',
                     'NamaKategori' => 'required|string|max:100',

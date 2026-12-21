@@ -185,10 +185,15 @@
             <select name="ArtisID" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
                 @foreach($artiss as $a)<option value="{{ $a->ArtisID }}">{{ $a->NamaArtis }}</option>@endforeach
             </select>
-            <input name="NamaPanggung" required placeholder="Nama Panggung" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input name="NamaPanggung" list="panggungList" required placeholder="Pilih atau ketik Nama Panggung" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <datalist id="panggungList">
+                @foreach($rundowns->pluck('NamaPanggung')->unique() as $np)
+                    <option value="{{ $np }}">
+                @endforeach
+            </datalist>
             <div class="grid grid-cols-2 gap-2">
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jam Mulai</label><input name="JamMulai" type="time" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jam Selesai</label><input name="JamSelesai" type="time" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jam Mulai (24 Jam)</label><input name="JamMulai" type="text" pattern="^([01]\d|2[0-3]):[0-5]\d$" placeholder="19:00" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jam Selesai (24 Jam)</label><input name="JamSelesai" type="text" pattern="^([01]\d|2[0-3]):[0-5]\d$" placeholder="20:30" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"></div>
             </div>
             <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-semibold">Simpan Rundown</button>
         </form>

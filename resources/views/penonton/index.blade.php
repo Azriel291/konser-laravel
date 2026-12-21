@@ -293,9 +293,30 @@
 @if($activeTab === 'tiket_saya')
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-100">
-            <h2 class="text-lg font-bold text-slate-900">Tiket Saya ({{ $myTickets->count() }})</h2>
-            <p class="text-xs text-slate-500">Tunjukkan <code>KodeTiket</code> di pintu masuk venue saat check-in</p>
+        <div class="px-6 py-4 border-b border-slate-100 space-y-3">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Tiket Saya ({{ $myTickets->count() }})</h2>
+                <p class="text-xs text-slate-500">Tunjukkan QR <code>KodeTiket</code> di pintu masuk venue saat check-in</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <select id="filterTiketKonser" onchange="filterMyTickets()" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs bg-white">
+                    <option value="">Semua Konser</option>
+                    @foreach($myTickets->pluck('kategori.konser.NamaKonser')->filter()->unique() as $nk)
+                        <option value="{{ strtolower($nk) }}">{{ $nk }}</option>
+                    @endforeach
+                </select>
+                <select id="filterTiketBayar" onchange="filterMyTickets()" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs bg-white">
+                    <option value="">Semua Pembayaran</option>
+                    <option value="LUNAS">LUNAS</option>
+                    <option value="PENDING">PENDING</option>
+                    <option value="DITOLAK">DITOLAK</option>
+                </select>
+                <select id="filterTiketStatus" onchange="filterMyTickets()" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs bg-white">
+                    <option value="">Semua Status Tiket</option>
+                    <option value="BELUM_TERPAKAI">BELUM_TERPAKAI</option>
+                    <option value="TERPAKAI">TERPAKAI</option>
+                </select>
+            </div>
         </div>
         <div class="divide-y divide-slate-100">
             @forelse($myTickets as $t)
@@ -314,7 +335,10 @@
                         'meta' => ($t->pemesanan->StatusPembayaran ?? '-') . ' • ' . $t->StatusTiket,
                     ];
                 @endphp
-                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
+                <div class="my-ticket-item p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50"
+                     data-konser="{{ strtolower($t->kategori->konser->NamaKonser ?? '') }}"
+                     data-bayar="{{ $t->pemesanan->StatusPembayaran ?? '' }}"
+                     data-status="{{ $t->StatusTiket }}">
                     <div class="flex items-center gap-3.5">
                         <div class="qr-code-box p-1.5 bg-white border border-slate-200 rounded-lg shrink-0" data-kode="{{ $t->KodeTiket }}"></div>
                         <div>
@@ -370,6 +394,18 @@
         });
     });
 
+    function filterMyTickets() {
+        const k = document.getElementById('filterTiketKonser').value;
+        const b = document.getElementById('filterTiketBayar').value;
+        const s = document.getElementById('filterTiketStatus').value;
+        document.querySelectorAll('.my-ticket-item').forEach(el => {
+            const matchK = !k || el.dataset.konser === k;
+            const matchB = !b || el.dataset.bayar === b;
+            const matchS = !s || el.dataset.status === s;
+            el.style.display = (matchK && matchB && matchS) ? '' : 'none';
+        });
+    }
+
     function openQrTicketModal(data) {
         document.getElementById('qrModalType').textContent = data.type;
         document.getElementById('qrModalTitle').textContent = data.title;
@@ -405,7 +441,10 @@
                         'meta' => $ord->StatusPickup,
                     ];
                 @endphp
-                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
+                <div class="my-ticket-item p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50"
+                     data-konser="{{ strtolower($t->kategori->konser->NamaKonser ?? '') }}"
+                     data-bayar="{{ $t->pemesanan->StatusPembayaran ?? '' }}"
+                     data-status="{{ $t->StatusTiket }}">
                     <div class="flex items-center gap-3.5">
                         <div class="qr-code-box p-1.5 bg-white border border-slate-200 rounded-lg shrink-0" data-kode="{{ $ord->KodePickup }}"></div>
                         <div>
